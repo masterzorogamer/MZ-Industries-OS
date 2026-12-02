@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MZ5000 OS — Hybrid Web Operating System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --aero-border: rgba(255, 255, 255, 0.42);
+      --aero-glass: rgba(18, 34, 62, 0.58);
+      --win11-taskbar: rgba(22, 32, 54, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, .selectable {
+      user-select: text;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      background: #000;
+    }
+
+    /* === WINDOWS VISTA LOADING BAR ANIMATION === */
+    @keyframes vistaScroll {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(340%); }
+    }
+
+    .vista-loader-bar {
+      width: 240px;
+      height: 16px;
+      background: #0a0a0a;
+      border: 1px solid #3c4248;
+      border-radius: 4px;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(45, 212, 100, 0.18);
+      overflow: hidden;
+      position: relative;
+      padding: 2px;
+    }
+
+    .vista-loader-blocks {
+      display: flex;
+      gap: 3px;
+      height: 100%;
+      width: 68px;
+      animation: vistaScroll 1.85s cubic-bezier(0.4, 0.0, 0.2, 1) infinite;
+    }
+
+    .vista-block {
+      flex: 1;
+      height: 100%;
+      border-radius: 1.5px;
+      background: linear-gradient(180deg, #98ff98 0%, #22c55e 45%, #15803d 55%, #4ade80 100%);
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    /* === WELCOME SCREEN FUTURISTIC GLOW === */
+    @keyframes pulseGlow {
+      0%, 100% {
+        text-shadow: 0 0 14px rgba(56, 189, 248, 0.8), 0 0 34px rgba(59, 130, 246, 0.6), 0 0 60px rgba(14, 165, 233, 0.4);
+        transform: scale(1);
+      }
+      50% {
+        text-shadow: 0 0 22px rgba(125, 211, 252, 1), 0 0 48px rgba(59, 130, 246, 0.9), 0 0 85px rgba(99, 102, 241, 0.7);
+        transform: scale(1.02);
+      }
+    }
+
+    .future-title {
+      font-family: 'Orbitron', sans-serif;
+      animation: pulseGlow 2.6s ease-in-out infinite;
+    }
+
+    /* === WINDOWS 11 BLOOM PROCEDURAL SVG WALLPAPER + CUSTOM IMAGE LAYER === */
+    #desktop-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 45%, #1d4ed8 0%, #0f2557 48%, #060d24 100%);
+      background-size: cover;
+      background-position: center;
+      transition: background-image 0.5s ease;
+    }
+
+    /* === WINDOWS VISTA AERO GLASS WINDOW STYLING === */
+    .aero-window {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.06) 40%, rgba(15, 28, 54, 0.62) 100%);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 0 0 1px rgba(147, 197, 253, 0.22);
+      overflow: hidden;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .aero-window.active-window {
+      border-color: rgba(147, 210, 255, 0.85);
+      box-shadow:
+        0 26px 65px rgba(0, 0, 0, 0.78),
+        0 0 24px rgba(56, 189, 248, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    /* Vista Aero Glossy Titlebar Reflection */
+    .aero-titlebar {
+      position: relative;
+      height: 36px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.36) 0%,
+        rgba(255, 255, 255, 0.14) 48%,
+        rgba(12, 26, 52, 0.32) 51%,
+        rgba(18, 38, 72, 0.45) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .aero-titlebar:active {
+      cursor: grabbing;
+    }
+
+    /* Vista Glass Window Control Buttons */
+    .vista-ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .vista-btn {
+      width: 28px;
+      height: 20px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 50%, rgba(0,0,0,0.22) 100%);
+      border: 1px solid rgba(255,255,255,0.25);
+      transition: all 0.15s ease;
+    }
+
+    .vista-btn:hover {
+      background: linear-gradient(180deg, rgba(125,211,252,0.55) 0%, rgba(2,132,199,0.45) 100%);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    }
+
+    .vista-btn.close-btn {
+      width: 34px;
+      background: linear-gradient(180deg, rgba(248,113,113,0.55) 0%, rgba(185,28,28,0.55) 50%, rgba(127,29,29,0.7) 100%);
+    }
+
+    .vista-btn.close-btn:hover {
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 48%, #b91c1c 100%);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+    }
+
+    /* === WINDOWS 11 FLOATING CENTERED GLASS TASKBAR === */
+    #win11-taskbar {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 16px);
+      max-width: 1160px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--win11-taskbar);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+    }
+
+    .taskbar-icon {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .taskbar-icon:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-2px);
+    }
+
+    .taskbar-icon:active {
+      transform: scale(0.92);
+    }
+
+    .taskbar-icon.is-open::after {
+      content: '';
+      position: absolute;
+      bottom: 3px;
+      width: 6px;
+      height: 3px;
+      border-radius: 99px;
+      background: #93c5fd;
+      transition: width 0.2s ease;
+    }
+
+    .taskbar-icon.is-focused {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .taskbar-icon.is-focused::after {
+      width: 16px;
+      background: #38bdf8;
+      box-shadow: 0 0 6px #38bdf8;
+    }
+
+    /* === START MENU === */
+    #start-menu {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px) scale(0.97);
+      width: calc(100% - 20px);
+      max-width: 560px;
+      border-radius: 16px;
+      background: rgba(17, 26, 46, 0.84);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      z-index: 9100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #start-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    /* === DESKTOP ICONS === */
+    .desktop-icon {
+      width: 84px;
+      padding: 8px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(4px);
+    }
+
+    .desktop-icon span {
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 500;
+      text-align: center;
+      line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+      word-break: break-word;
+    }
+
+    /* === C00LK1D VIRUS SHAKE ANIMATIONS === */
+    @keyframes violentShake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-7px, 5px) rotate(-1.8deg); }
+      30% { transform: translate(8px, -6px) rotate(1.8deg); }
+      45% { transform: translate(-8px, -4px) rotate(-1.2deg); }
+      60% { transform: translate(6px, 7px) rotate(1.5deg); }
+      75% { transform: translate(-5px, 6px) rotate(-1deg); }
+      90% { transform: translate(7px, -5px) rotate(1.2deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .c00lk1d-popup {
+      position: fixed;
+      z-index: 9600;
+      background: rgba(20, 0, 0, 0.92);
+      border: 2px solid #ff1e1e;
+      box-shadow: 0 0 25px rgba(255, 0, 0, 0.85), inset 0 0 12px rgba(255, 0, 0, 0.45);
+      border-radius: 8px;
+      color: #ff2a2a;
+      font-family: 'JetBrains Mono', monospace;
+      animation: violentShake 0.24s infinite;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 640px) {
+      .aero-window.mobile-auto {
+        left: 6px !important;
+        top: 6px !important;
+        width: calc(100vw - 12px) !important;
+        height: calc(100vh - 74px) !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.15);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 99px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. WINDOWS VISTA STARTUP BOOT SCREEN -->
+  <div id="vista-boot-screen" class="fixed inset-0 z-[10000] bg-black flex flex-col items-center justify-center transition-opacity duration-700">
+    <div class="absolute bottom-0 inset-x-0 h-40 bg-gradient-to-t from-emerald-950/35 via-teal-950/10 to-transparent pointer-events-none"></div>
+    <div class="flex flex-col items-center gap-8 z-10 px-4">
+      <div class="w-16 h-16 rounded-full bg-gradient-to-br from-sky-400 via-blue-600 to-emerald-500 p-0.5 shadow-[0_0_35px_rgba(56,189,248,0.55)] flex items-center justify-center">
+        <div class="w-full h-full rounded-full bg-slate-950/80 flex items-center justify-center backdrop-blur-sm">
+          <div class="grid grid-cols-2 gap-1 w-7 h-7 transform -skew-x-6">
+            <div class="bg-red-500 rounded-tl-sm shadow-[0_0_6px_#ef4444]"></div>
+            <div class="bg-emerald-400 rounded-tr-sm shadow-[0_0_6px_#34d399]"></div>
+            <div class="bg-sky-400 rounded-bl-sm shadow-[0_0_6px_#38bdf8]"></div>
+            <div class="bg-amber-400 rounded-br-sm shadow-[0_0_6px_#fbbf24]"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vista-loader-bar">
+        <div class="vista-loader-blocks">
+          <div class="vista-block"></div>
+          <div class="vista-block"></div>
+          <div class="vista-block"></div>
+          <div class="vista-block"></div>
+        </div>
+      </div>
+
+      <div class="text-center space-y-1">
+        <p class="text-zinc-300 text-sm tracking-widest uppercase font-medium">Starting MZ5000 OS</p>
+        <p class="text-zinc-600 text-xs">© MZ5000 Corporation • Vista-11 Hybrid Kernel</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. FUTURISTIC WELCOME SCREEN ("welcome to the future") -->
+  <div id="welcome-screen" class="fixed inset-0 z-[9999] bg-slate-950 hidden opacity-0 flex flex-col items-center justify-center transition-opacity duration-700 overflow-hidden">
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/50 via-slate-950 to-black"></div>
+    <div class="absolute w-[520px] h-[520px] rounded-full bg-cyan-500/15 blur-3xl animate-pulse"></div>
+
+    <div class="relative z-10 text-center px-6 flex flex-col items-center gap-5">
+      <div class="w-20 h-20 rounded-full border-2 border-cyan-400/70 bg-slate-900/70 shadow-[0_0_30px_rgba(34,211,238,0.5)] flex items-center justify-center">
+        <span class="text-3xl font-black text-cyan-300 tracking-tighter" style="font-family:'Orbitron',sans-serif;">MZ</span>
+      </div>
+      <h1 class="future-title text-2xl sm:text-4xl md:text-5xl font-bold text-white tracking-wider lowercase">
+        welcome to the future
+      </h1>
+      <div class="flex items-center gap-3 text-cyan-300/80 text-xs sm:text-sm tracking-widest uppercase mt-2">
+        <span class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></span>
+        <span>Initializing MZ5000 Desktop Environment...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. DESKTOP WALLPAPER (WINDOWS 11 BLOOM SVG + CUSTOM USER IMAGE LAYER) -->
+  <div id="desktop-wallpaper">
+    <svg id="win11-bloom-svg" class="w-full h-full object-cover" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bgGlow" cx="50%" cy="50%" r="70%">
+          <stop offset="0%" stop-color="#1e40af" />
+          <stop offset="55%" stop-color="#0f172a" />
+          <stop offset="100%" stop-color="#030712" />
+        </radialGradient>
+        <linearGradient id="petal1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.95" />
+          <stop offset="50%" stop-color="#2563eb" stop-opacity="0.88" />
+          <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.95" />
+        </linearGradient>
+        <linearGradient id="petal2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.95" />
+          <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.95" />
+        </linearGradient>
+        <linearGradient id="petal3" x1="20%" y1="100%" x2="80%" y2="0%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.92" />
+          <stop offset="60%" stop-color="#0284c7" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#172554" stop-opacity="0.98" />
+        </linearGradient>
+        <filter id="bloomShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="22" stdDeviation="28" flood-color="#020617" flood-opacity="0.65" />
+        </filter>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#bgGlow)" />
+      <g transform="translate(960, 540)" filter="url(#bloomShadow)">
+        <path d="M-380,40 C-360,-240 -80,-380 140,-260 C340,-150 280,120 40,220 C-180,310 -395,240 -380,40 Z" fill="url(#petal1)" />
+        <path d="M-120,-310 C120,-390 410,-220 390,40 C370,280 90,340 -110,180 C-290,40 -310,-245 -120,-310 Z" fill="url(#petal2)" transform="rotate(24)" />
+        <path d="M-240,180 C-330,-40 -150,-320 110,-290 C350,-260 440,20 260,210 C90,390 -165,365 -240,180 Z" fill="url(#petal3)" transform="rotate(-18)" />
+        <path d="M-90,-190 C90,-260 280,-110 240,90 C200,270 -30,290 -160,150 C-270,30 -230,-135 -90,-190 Z" fill="url(#petal2)" opacity="0.88" />
+        <ellipse cx="15" cy="-10" rx="115" ry="85" fill="#0f172a" opacity="0.55" transform="rotate(-25)" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- 4. DESKTOP WORKSPACE -->
+  <main id="desktop-area" class="fixed inset-0 bottom-16 z-10 p-3 sm:p-5 overflow-hidden">
+    <div id="desktop-icons" class="grid grid-flow-col grid-rows-6 sm:grid-rows-5 gap-2 w-fit"></div>
+    <div id="windows-container" class="absolute inset-0 pointer-events-none"></div>
+  </main>
+
+  <!-- 5. C00LK1D HUB VIRUS TAKEOVER OVERLAY -->
+  <div id="c00lk1d-overlay" class="fixed inset-0 z-[9500] hidden pointer-events-none">
+    <canvas id="red-matrix-canvas" class="w-full h-full block"></canvas>
+    <div id="c00lk1d-popups-layer" class="fixed inset-0 pointer-events-none"></div>
+  </div>
+
+  <!-- 6. WINDOWS 10 BSOD CRASH SCREEN -->
+  <div id="bsod-screen" class="fixed inset-0 z-[10050] bg-[#0078d7] text-white hidden flex-col justify-center px-8 sm:px-20 md:px-32 select-none cursor-pointer">
+    <div class="max-w-3xl space-y-6">
+      <div class="text-7xl sm:text-9xl font-light leading-none">:(</div>
+      <p class="text-xl sm:text-3xl font-light leading-snug">
+        Your PC ran into a problem and needs to restart. We're just collecting some error info, and then we'll restart for you.
+      </p>
+      <p id="bsod-percent" class="text-xl sm:text-2xl font-light">0% complete</p>
+
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 pt-4">
+        <div class="w-24 h-24 bg-white p-2 shrink-0">
+          <svg viewBox="0 0 100 100" class="w-full h-full fill-[#0078d7]">
+            <rect x="0" y="0" width="30" height="30"/><rect x="6" y="6" width="18" height="18" fill="#fff"/><rect x="10" y="10" width="10" height="10"/>
+            <rect x="70" y="0" width="30" height="30"/><rect x="76" y="6" width="18" height="18" fill="#fff"/><rect x="80" y="10" width="10" height="10"/>
+            <rect x="0" y="70" width="30" height="30"/><rect x="6" y="76" width="18" height="18" fill="#fff"/><rect x="10" y="80" width="10" height="10"/>
+            <rect x="38" y="10" width="10" height="10"/><rect x="54" y="18" width="10" height="22"/><rect x="38" y="38" width="24" height="24"/>
+            <rect x="10" y="42" width="18" height="12"/><rect x="72" y="42" width="18" height="18"/><rect x="42" y="72" width="18" height="18"/>
+            <rect x="68" y="76" width="22" height="14"/>
+          </svg>
+        </div>
+        <div class="text-xs sm:text-sm font-light space-y-2 text-white/95">
+          <p>For more information about this issue and possible fixes, visit https://www.windows.com/stopcode</p>
+          <p>If you call a support person, give them this info:<br>Stop code: <span class="font-semibold">CRITICAL_PROCESS_DIED (C00LK1D_PAYLOAD)</span></p>
+          <div class="pt-2 flex flex-wrap items-center gap-3">
+            <button id="bsod-restart-btn" type="button" onclick="recoverFromBSOD()"
+              class="px-5 py-2 rounded-md bg-white text-[#0078d7] hover:bg-sky-100 active:scale-95 font-semibold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+              ↻ Restart
+            </button>
+            <span class="text-white/75 text-xs">[Click Restart, tap anywhere, or press any key to reboot MZ5000 OS]</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLEEP MODE SCREEN OVERLAY -->
+  <div id="sleep-screen" onclick="wakeFromSleep()" class="fixed inset-0 z-[10040] bg-black/95 text-white hidden flex-col items-center justify-center p-6 text-center cursor-pointer select-none transition-opacity duration-500">
+    <div class="max-w-sm space-y-3">
+      <div class="w-14 h-14 mx-auto rounded-full border border-sky-400/40 bg-sky-500/10 flex items-center justify-center text-2xl animate-pulse">🌙</div>
+      <h2 class="text-xl sm:text-2xl font-semibold tracking-wide text-sky-200">MZ5000 OS is Asleep</h2>
+      <p class="text-xs sm:text-sm text-slate-400">Tap anywhere or press any key to wake up your session</p>
+    </div>
+  </div>
+
+  <!-- SHUT DOWN SCREEN OVERLAY -->
+  <div id="shutdown-screen" class="fixed inset-0 z-[10060] bg-black text-white hidden flex-col items-center justify-center p-6 text-center select-none">
+    <div class="max-w-sm space-y-5">
+      <div class="w-8 h-8 mx-auto border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+      <p class="text-sm sm:text-base tracking-widest uppercase text-slate-300">Shutting down MZ5000 OS...</p>
+      <button type="button" onclick="powerOnSystem()"
+        class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+        ⚡ Power On MZ5000 OS
+      </button>
+    </div>
+  </div>
+
+  <!-- 7. WINDOWS 11 START MENU POPUP -->
+  <div id="start-menu" class="p-5 text-white">
+    <div class="relative mb-4">
+      <input id="start-search-input" type="text" placeholder="Search for apps, settings, and documents..."
+        class="w-full bg-slate-900/80 border border-white/15 focus:border-sky-400 rounded-full py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-400 outline-none transition" />
+      <svg class="w-4 h-4 text-sky-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+    </div>
+
+    <div class="flex items-center justify-between mb-3 px-1">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Pinned Apps</span>
+      <span class="text-[11px] text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-full border border-sky-400/20">MZ5000 Hybrid</span>
+    </div>
+
+    <div id="start-pinned-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-5"></div>
+
+    <div class="bg-white/5 border border-white/10 rounded-xl p-3 mb-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="start-custom-preview" src="https://placehold.co/80x80/0f172a/38bdf8?text=MZ" alt="Custom" class="w-10 h-10 rounded-lg object-cover border border-white/20 shrink-0" />
+        <div class="truncate">
+          <p class="text-xs font-semibold text-white truncate">Custom Wallpaper & Image Studio</p>
+          <p class="text-[11px] text-slate-400 truncate">Personalize desktop or edit custom image URL</p>
+        </div>
+      </div>
+      <button onclick="openApp('settings'); toggleStartMenu(false);" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs shrink-0 transition">
+        Customize
+      </button>
+    </div>
+
+    <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center font-bold text-xs shadow">MZ</div>
+        <div>
+          <p class="text-xs font-semibold leading-none">MZ5000 Admin</p>
+          <p class="text-[10px] text-emerald-400 mt-0.5">● Online</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="sleepSystem()" title="Sleep MZ5000 OS" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-sky-500/70 text-xs font-medium transition cursor-pointer">
+          <span>🌙</span><span>Sleep</span>
+        </button>
+        <button type="button" onclick="rebootSystem()" title="Restart MZ5000 OS" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-amber-500/80 hover:text-slate-950 text-xs font-medium transition cursor-pointer">
+          <span>↻</span><span>Restart</span>
+        </button>
+        <button type="button" onclick="shutdownSystem()" title="Shut Down MZ5000 OS" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-red-600 text-xs font-medium transition cursor-pointer">
+          <span>⏻</span><span>Shut Down</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. WINDOWS 11 CENTERED GLASS TASKBAR -->
+  <footer id="win11-taskbar">
+    <div class="hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/10 cursor-pointer transition" onclick="openApp('settings')">
+      <span class="text-sky-400 text-base">💠</span>
+      <div class="leading-tight">
+        <p class="text-[11px] font-semibold text-white">MZ5000 OS</p>
+        <p class="text-[10px] text-slate-300">Hybrid v5.0</p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-center gap-1 sm:gap-1.5 mx-auto">
+      <button id="start-btn" onclick="toggleStartMenu()" title="Start" class="taskbar-icon group">
+        <div class="w-6 h-6 grid grid-cols-2 gap-0.5 p-0.5 rounded transition-transform group-hover:scale-105">
+          <div class="bg-gradient-to-br from-sky-300 to-blue-500 rounded-tl-[2px]"></div>
+          <div class="bg-gradient-to-br from-sky-300 to-blue-500 rounded-tr-[2px]"></div>
+          <div class="bg-gradient-to-br from-blue-400 to-indigo-600 rounded-bl-[2px]"></div>
+          <div class="bg-gradient-to-br from-blue-400 to-indigo-600 rounded-br-[2px]"></div>
+        </div>
+      </button>
+
+      <div class="h-5 w-[1px] bg-white/15 mx-0.5"></div>
+      <div id="taskbar-apps" class="flex items-center gap-1 sm:gap-1.5"></div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3 px-2 py-1 rounded-lg hover:bg-white/10 transition text-white">
+      <div class="hidden sm:flex items-center gap-2 text-slate-200">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+        </svg>
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="2" y="7" width="16" height="10" rx="2" ry="2"/><line x1="22" y1="11" x2="22" y2="13"/>
+        </svg>
+      </div>
+      <div class="text-right leading-tight">
+        <div id="tray-time" class="text-[11px] sm:text-xs font-semibold">12:00 PM</div>
+        <div id="tray-date" class="text-[10px] text-slate-300">12/02/2026</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CUSTOM_USER_CONFIG = {
+      customWallpaperUrl: "",
+      customShowcaseImageUrl: "https://placehold.co/600x360/0f172a/38bdf8?text=MZ5000+Custom+Image+Slot"
+    };
+
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+      },
+      playStartupChime() {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.14 + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 1.4);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 1.5);
+          });
+        } catch (e) {}
+      },
+      playErrorGlitch() {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(55, this.ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.2);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.21);
+        } catch (e) {}
+      }
+    };
+
+    const APPS = [
+      {
+        id: 'browser',
+        name: 'Google Chrome',
+        shortName: 'Chrome',
+        pinned: true,
+        width: 860,
+        height: 560,
+        icon: `<svg viewBox="0 0 48 48" class="w-8 h-8">
+          <defs>
+            <linearGradient id="chrRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+            <linearGradient id="chrYel" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#eab308"/></linearGradient>
+            <linearGradient id="chrGrn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="20" fill="#fff"/>
+          <path d="M24 4A20 20 0 0 1 41.3 14H24a10 10 0 0 0-8.66 5L8.68 7.46A19.93 19.93 0 0 1 24 4z" fill="url(#chrRed)"/>
+          <path d="M8.68 7.46L15.34 19A10 10 0 0 0 24 34l-6.66 11.54A20 20 0 0 1 8.68 7.46z" fill="url(#chrGrn)"/>
+          <path d="M24 14h17.3A20 20 0 0 1 17.34 45.54L24 34a10 10 0 0 0 0-20z" fill="url(#chrYel)"/>
+          <circle cx="24" cy="24" r="8.2" fill="#2563eb" stroke="#fff" stroke-width="2.2"/>
+        </svg>`
+      },
+      {
+        id: 'files',
+        name: 'Device Files',
+        shortName: 'Files',
+        pinned: true,
+        width: 720,
+        height: 480,
+        icon: `<svg viewBox="0 0 48 48" class="w-8 h-8">
+          <path d="M6 12a4 4 0 0 1 4-4h10l4 4h14a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V12z" fill="#f59e0b"/>
+          <path d="M6 18h36v18a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V18z" fill="#fbbf24"/>
+          <rect x="10" y="14" width="28" height="4" rx="1" fill="#fef3c7"/>
+        </svg>`
+      },
+      {
+        id: 'terminal',
+        name: 'MZ Terminal',
+        shortName: 'Terminal',
+        pinned: true,
+        width: 720,
+        height: 460,
+        icon: `<svg viewBox="0 0 48 48" class="w-8 h-8">
+          <rect x="4" y="8" width="40" height="32" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M13 18l7 6-7 6" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <line x1="23" y1="30" x2="34" y2="30" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'notepad',
+        name: 'Aero Notes',
+        shortName: 'Notes',
+        pinned: true,
+        width: 560,
+        height: 400,
+        icon: `<svg viewBox="0 0 48 48" class="w-8 h-8">
+          <rect x="8" y="6" width="32" height="36" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <line x1="14" y1="16" x2="34" y2="16" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="14" y1="23" x2="34" y2="23" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="14" y1="30" x2="26" y2="30" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'settings',
+        name: 'Custom Image & OS',
+        shortName: 'Settings',
+        pinned: true,
+        width: 600,
+        height: 470,
+        icon: `<svg viewBox="0 0 48 48" class="w-8 h-8">
+          <circle cx="24" cy="24" r="18" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/>
+          <circle cx="24" cy="24" r="7" fill="#38bdf8"/>
+          <path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3.5 3.5M34.5 34.5L38 38M38 10l-3.5 3.5M13.5 34.5L10 38" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'coolkid',
+        name: 'c00lk1d hub',
+        shortName: 'c00lk1d',
+        pinned: true,
+        isVirus: true,
+        icon: `<svg viewBox="0 0 48 48" class="w-8 h-8">
+          <rect x="5" y="5" width="38" height="38" rx="9" fill="#1a0000" stroke="#ef4444" stroke-width="2.5"/>
+          <circle cx="18" cy="21" r="3.5" fill="#ff1e1e"/>
+          <circle cx="30" cy="21" r="3.5" fill="#ff1e1e"/>
+          <path d="M14 33c3-4 17-4 20 0" stroke="#ff1e1e" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </svg>`
+      }
+    ];
+
+    let openWindows = {};
+    let topZIndex = 100;
+    let activeWindowId = null;
+    let mountedDeviceFiles = [];
+
+    const virtualFS = {
+      'C:': {
+        type: 'dir',
+        children: {
+          Users: {
+            type: 'dir',
+            children: {
+              MZ5000: {
+                type: 'dir',
+                children: {
+                  Desktop: { type: 'dir', children: {} },
+                  Documents: {
+                    type: 'dir',
+                    children: {
+                      'readme.txt': { type: 'file', content: 'Welcome to MZ5000 OS Hybrid Shell!\nTry commands: dir, cd, mkdir, touch, type, ping, curl, neofetch', attrs: ['A'] }
+                    }
+                  },
+                  Downloads: { type: 'dir', children: {} }
+                }
+              }
+            }
+          },
+          Windows: {
+            type: 'dir',
+            children: {
+              System32: { type: 'dir', children: {} }
+            }
+          }
+        }
+      }
+    };
+
+    const cmdEnv = {
+      OS: 'MZ5000_OS',
+      USERNAME: 'MZ5000',
+      COMPUTERNAME: 'MZ5000-HYBRID-PC',
+      PATH: 'C:\\Windows\\System32;C:\\Windows;C:\\MZ5000\\bin',
+      PROMPT: '$P$G'
+    };
+
+    const fileAssociations = {
+      '.txt': 'txtfile',
+      '.log': 'txtfile',
+      '.html': 'ChromeHTML',
+      '.js': 'JSFile',
+      '.json': 'JSONFile',
+      '.png': 'pngfile',
+      '.jpg': 'jpegfile'
+    };
+
+    const fileTypes = {
+      txtfile: 'notepad.exe "%1"',
+      ChromeHTML: 'chrome.exe "%1"',
+      JSFile: 'node.exe "%1"',
+      JSONFile: 'notepad.exe "%1"',
+      pngfile: 'photos.exe "%1"',
+      jpegfile: 'photos.exe "%1"'
+    };
+
+    const doskeyMacros = {
+      ll: 'dir',
+      la: 'dir',
+      cls2: 'cls'
+    };
+
+    const AVAILABLE_COMMANDS = [
+      'help', 'cls', 'clear', 'echo', 'date', 'time', 'whoami', 'hostname', 'ver', 'uptime',
+      'systeminfo', 'neofetch', 'mzfetch', 'hwinfo', 'battery', 'dir', 'ls', 'cd', 'pwd',
+      'mkdir', 'md', 'rd', 'rmdir', 'touch', 'cat', 'type', 'copy', 'xcopy', 'robocopy',
+      'move', 'ren', 'rename', 'del', 'erase', 'rm', 'attrib', 'find', 'findstr', 'sort',
+      'fc', 'comp', 'compact', 'replace', 'tree', 'set', 'setx', 'path', 'prompt', 'title',
+      'vol', 'where', 'wmic', 'driverquery', 'gpresult', 'assoc', 'ftype', 'doskey', 'clip',
+      'mode', 'pause', 'timeout', 'start', 'shutdown', 'tasklist', 'taskkill', 'open', 'calc',
+      'js', 'color', 'ping', 'curl', 'nslookup', 'ipconfig', 'ifconfig', 'netstat', 'tracert',
+      'arp', 'getmac', 'route', 'telnet', 'matrix', 'hack', 'c00lk1d', 'bsod', 'bridge'
+    ];
+
+    function initOS() {
+      applyCustomWallpaper(CUSTOM_USER_CONFIG.customWallpaperUrl);
+      updateShowcaseImage(CUSTOM_USER_CONFIG.customShowcaseImageUrl);
+      renderDesktopIcons();
+      renderStartMenuApps();
+      renderTaskbar();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      document.getElementById('start-search-input').addEventListener('input', (e) => {
+        renderStartMenuApps(e.target.value.trim().toLowerCase());
+      });
+
+      document.addEventListener('click', (e) => {
+        const startMenu = document.getElementById('start-menu');
+        const startBtn = document.getElementById('start-btn');
+        if (startMenu.classList.contains('open') && !startMenu.contains(e.target) && !startBtn.contains(e.target)) {
+          toggleStartMenu(false);
+        }
+      });
+
+      runBootSequence();
+    }
+
+    function runBootSequence() {
+      const bootScreen = document.getElementById('vista-boot-screen');
+      const welcomeScreen = document.getElementById('welcome-screen');
+
+      bootScreen.classList.remove('hidden');
+      bootScreen.style.opacity = '1';
+
+      setTimeout(() => {
+        bootScreen.style.opacity = '0';
+        setTimeout(() => {
+          bootScreen.classList.add('hidden');
+          welcomeScreen.classList.remove('hidden');
+          requestAnimationFrame(() => {
+            welcomeScreen.style.opacity = '1';
+          });
+          SoundFX.playStartupChime();
+
+          setTimeout(() => {
+            welcomeScreen.style.opacity = '0';
+            setTimeout(() => {
+              welcomeScreen.classList.add('hidden');
+            }, 650);
+          }, 2400);
+        }, 550);
+      }, 2600);
+    }
+
+    function rebootSystem() {
+      toggleStartMenu(false);
+      Object.keys(openWindows).forEach(id => closeWindow(id));
+      runBootSequence();
+    }
+
+    let isSleeping = false;
+    function sleepSystem() {
+      toggleStartMenu(false);
+      if (isSleeping) return;
+      isSleeping = true;
+      const sleepEl = document.getElementById('sleep-screen');
+      sleepEl.classList.remove('hidden');
+      sleepEl.classList.add('flex');
+      setTimeout(() => {
+        window.addEventListener('keydown', wakeFromSleep);
+      }, 250);
+    }
+
+    function wakeFromSleep() {
+      if (!isSleeping) return;
+      isSleeping = false;
+      const sleepEl = document.getElementById('sleep-screen');
+      sleepEl.classList.add('hidden');
+      sleepEl.classList.remove('flex');
+      window.removeEventListener('keydown', wakeFromSleep);
+    }
+
+    function shutdownSystem() {
+      toggleStartMenu(false);
+      Object.keys(openWindows).forEach(id => closeWindow(id));
+      const shutEl = document.getElementById('shutdown-screen');
+      shutEl.classList.remove('hidden');
+      shutEl.classList.add('flex');
+    }
+
+    function powerOnSystem() {
+      const shutEl = document.getElementById('shutdown-screen');
+      shutEl.classList.add('hidden');
+      shutEl.classList.remove('flex');
+      runBootSequence();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('tray-time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('tray-date').textContent = now.toLocaleDateString();
+    }
+
+    function applyCustomWallpaper(url) {
+      const wp = document.getElementById('desktop-wallpaper');
+      const svg = document.getElementById('win11-bloom-svg');
+      if (url && url.trim() !== '') {
+        wp.style.backgroundImage = `url('${url.trim()}')`;
+        svg.style.opacity = '0';
+      } else {
+        wp.style.backgroundImage = 'none';
+        svg.style.opacity = '1';
+      }
+    }
+
+    function updateShowcaseImage(url) {
+      if (!url) return;
+      CUSTOM_USER_CONFIG.customShowcaseImageUrl = url;
+      const startPrev = document.getElementById('start-custom-preview');
+      if (startPrev) startPrev.src = url;
+    }
+
+    function renderDesktopIcons() {
+      const container = document.getElementById('desktop-icons');
+      container.innerHTML = APPS.map(app => `
+        <button onclick="openApp('${app.id}')" class="desktop-icon focus:outline-none">
+          <div class="w-11 h-11 flex items-center justify-center drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)]">
+            ${app.icon}
+          </div>
+          <span>${app.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderStartMenuApps(filter = '') {
+      const grid = document.getElementById('start-pinned-grid');
+      const filtered = APPS.filter(a => a.name.toLowerCase().includes(filter));
+      grid.innerHTML = filtered.map(app => `
+        <button onclick="openApp('${app.id}'); toggleStartMenu(false);"
+          class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl hover:bg-white/10 transition text-center">
+          <div class="w-9 h-9 flex items-center justify-center">${app.icon}</div>
+          <span class="text-[11px] font-medium text-slate-100 leading-tight">${app.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleStartMenu(forceState) {
+      const menu = document.getElementById('start-menu');
+      const isOpen = menu.classList.contains('open');
+      const nextState = typeof forceState === 'boolean' ? forceState : !isOpen;
+      if (nextState) {
+        menu.classList.add('open');
+      } else {
+        menu.classList.remove('open');
+      }
+    }
+
+    function renderTaskbar() {
+      const container = document.getElementById('taskbar-apps');
+      container.innerHTML = APPS.map(app => {
+        const win = openWindows[app.id];
+        const isOpen = Boolean(win);
+        const isFocused = activeWindowId === app.id && win && !win.minimized;
+        return `
+          <button onclick="handleTaskbarAppClick('${app.id}')" title="${app.name}"
+            class="taskbar-icon ${isOpen ? 'is-open' : ''} ${isFocused ? 'is-focused' : ''}">
+            <div class="w-6 h-6 flex items-center justify-center">${app.icon}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleTaskbarAppClick(appId) {
+      const app = APPS.find(a => a.id === appId);
+      if (!app) return;
+      if (app.isVirus) {
+        triggerC00lk1dVirus();
+        return;
+      }
+      const win = openWindows[appId];
+      if (!win) {
+        openApp(appId);
+      } else if (win.minimized) {
+        win.minimized = false;
+        win.el.style.display = 'flex';
+        focusWindow(appId);
+      } else if (activeWindowId === appId) {
+        minimizeWindow(appId);
+      } else {
+        focusWindow(appId);
+      }
+    }
+
+    function openApp(appId) {
+      const app = APPS.find(a => a.id === appId);
+      if (!app) return;
+
+      if (app.isVirus) {
+        triggerC00lk1dVirus();
+        return;
+      }
+
+      if (openWindows[appId]) {
+        const win = openWindows[appId];
+        win.minimized = false;
+        win.el.style.display = 'flex';
+        focusWindow(appId);
+        return;
+      }
+
+      const winEl = document.createElement('div');
+      winEl.id = `win-${appId}`;
+      winEl.className = 'aero-window mobile-auto pointer-events-auto';
+
+      const offset = Object.keys(openWindows).length * 26;
+      const left = Math.min(window.innerWidth - 320, Math.max(20, 90 + offset));
+      const top = Math.min(window.innerHeight - 240, Math.max(20, 45 + offset));
+
+      winEl.style.left = `${left}px`;
+      winEl.style.top = `${top}px`;
+      winEl.style.width = `${Math.min(app.width, window.innerWidth - 32)}px`;
+      winEl.style.height = `${Math.min(app.height, window.innerHeight - 90)}px`;
+
+      winEl.innerHTML = `
+        <div class="aero-titlebar" id="titlebar-${appId}">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-5 h-5 flex items-center justify-center shrink-0">${app.icon}</div>
+            <span class="text-white text-xs sm:text-sm font-semibold truncate drop-shadow">${app.name}</span>
+          </div>
+          <div class="vista-ctrl-group shrink-0">
+            <button onclick="minimizeWindow('${appId}')" title="Minimize" class="vista-btn">—</button>
+            <button onclick="toggleMaximizeWindow('${appId}')" title="Maximize" class="vista-btn">□</button>
+            <button onclick="closeWindow('${appId}')" title="Close" class="vista-btn close-btn">✕</button>
+          </div>
+        </div>
+        <div class="flex-1 bg-slate-950/85 text-white overflow-hidden flex flex-col relative" id="content-${appId}">
+          ${getAppInitialHTML(appId)}
+        </div>
+      `;
+
+      winEl.addEventListener('mousedown', () => focusWindow(appId));
+      winEl.addEventListener('touchstart', () => focusWindow(appId), { passive: true });
+
+      document.getElementById('windows-container').appendChild(winEl);
+
+      openWindows[appId] = {
+        el: winEl,
+        minimized: false,
+        maximized: false,
+        prevRect: null
+      };
+
+      makeWindowDraggable(winEl, document.getElementById(`titlebar-${appId}`), appId);
+      focusWindow(appId);
+      initAppLogic(appId);
+    }
+
+    function focusWindow(appId) {
+      topZIndex++;
+      Object.keys(openWindows).forEach(id => {
+        openWindows[id].el.classList.remove('active-window');
+      });
+      if (openWindows[appId]) {
+        openWindows[appId].el.style.zIndex = topZIndex;
+        openWindows[appId].el.classList.add('active-window');
+        activeWindowId = appId;
+      }
+      renderTaskbar();
+    }
+
+    function minimizeWindow(appId) {
+      const win = openWindows[appId];
+      if (!win) return;
+      win.minimized = true;
+      win.el.style.display = 'none';
+      if (activeWindowId === appId) activeWindowId = null;
+      renderTaskbar();
+    }
+
+    function toggleMaximizeWindow(appId) {
+      const win = openWindows[appId];
+      if (!win) return;
+      if (!win.maximized) {
+        win.prevRect = {
+          left: win.el.style.left,
+          top: win.el.style.top,
+          width: win.el.style.width,
+          height: win.el.style.height
+        };
+        win.el.classList.remove('mobile-auto');
+        win.el.style.left = '6px';
+        win.el.style.top = '6px';
+        win.el.style.width = 'calc(100vw - 12px)';
+        win.el.style.height = 'calc(100vh - 74px)';
+        win.maximized = true;
+      } else {
+        win.el.classList.add('mobile-auto');
+        if (win.prevRect) {
+          win.el.style.left = win.prevRect.left;
+          win.el.style.top = win.prevRect.top;
+          win.el.style.width = win.prevRect.width;
+          win.el.style.height = win.prevRect.height;
+        }
+        win.maximized = false;
+      }
+    }
+
+    function closeWindow(appId) {
+      const win = openWindows[appId];
+      if (!win) return;
+      win.el.remove();
+      delete openWindows[appId];
+      if (activeWindowId === appId) activeWindowId = null;
+      renderTaskbar();
+    }
+
+    function makeWindowDraggable(winEl, handleEl, appId) {
+      let isDragging = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      const onStart = (clientX, clientY) => {
+        if (openWindows[appId]?.maximized) return;
+        isDragging = true;
+        startX = clientX;
+        startY = clientY;
+        origLeft = winEl.offsetLeft;
+        origTop = winEl.offsetTop;
+        focusWindow(appId);
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!isDragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        const newLeft = Math.max(0, Math.min(window.innerWidth - 120, origLeft + dx));
+        const newTop = Math.max(0, Math.min(window.innerHeight - 90, origTop + dy));
+        winEl.style.left = `${newLeft}px`;
+        winEl.style.top = `${newTop}px`;
+      };
+
+      const onEnd = () => { isDragging = false; };
+
+      handleEl.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) return;
+        onStart(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      handleEl.addEventListener('touchstart', (e) => {
+        if (e.target.closest('button')) return;
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', onEnd);
+    }
+
+    function getAppInitialHTML(appId) {
+      switch (appId) {
+        case 'browser':
+          return `
+            <div class="flex flex-col h-full bg-[#202124] text-[#e8eaed] select-none">
+              <div class="flex items-center bg-[#171717] px-2 pt-1.5 gap-1 overflow-x-auto border-b border-white/5">
+                <div id="chrome-tabs-container" class="flex items-center gap-1 min-w-0"></div>
+                <button onclick="chromeNewTab()" title="New Tab" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 text-sm shrink-0 transition">+</button>
+              </div>
+
+              <div class="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#292a2d] border-b border-black/40">
+                <button id="chrome-back-btn" onclick="chromeGoBack()" title="Back" class="w-7 h-7 rounded-full hover:bg-white/10 disabled:opacity-35 flex items-center justify-center text-xs transition">←</button>
+                <button id="chrome-fwd-btn" onclick="chromeGoForward()" title="Forward" class="w-7 h-7 rounded-full hover:bg-white/10 disabled:opacity-35 flex items-center justify-center text-xs transition">→</button>
+                <button onclick="chromeReload()" title="Reload" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-xs transition">↻</button>
+                <button onclick="chromeGoHome()" title="Home (New Tab)" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-xs transition">⌂</button>
+
+                <form onsubmit="handleChromeOmnibox(event)" class="flex-1 flex items-center bg-[#202124] border border-white/10 focus-within:border-sky-400 rounded-full px-3 py-1 gap-2 transition">
+                  <span id="chrome-lock-icon" class="text-[11px] text-emerald-400 shrink-0" title="Secure Connection">🔒</span>
+                  <input id="chrome-omnibox" type="text" placeholder="Search Google or type a URL"
+                    class="w-full bg-transparent text-xs sm:text-[13px] text-white placeholder-slate-400 outline-none selectable" />
+                  <button type="button" onclick="chromeBookmarkCurrent()" title="Bookmark this page" class="text-slate-400 hover:text-amber-400 text-xs shrink-0">☆</button>
+                </form>
+
+                <button onclick="chromeToggleSearchEngine()" id="chrome-engine-btn" title="Switch In-OS Engine"
+                  class="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] text-sky-300 shrink-0 transition">
+                  <span>G-Live</span>
+                </button>
+              </div>
+
+              <div id="chrome-bookmarks-bar" class="flex items-center gap-1.5 px-3 py-1 bg-[#292a2d] border-b border-white/10 overflow-x-auto text-[11px] text-slate-300"></div>
+              <div id="chrome-viewport" class="flex-1 relative overflow-hidden bg-[#202124]"></div>
+            </div>
+          `;
+
+        case 'files':
+          return `
+            <div class="bg-slate-900/95 border-b border-white/10 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button onclick="openRealDeviceFolder()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition">
+                  📂 Open Real Folder (PC)
+                </button>
+                <label class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs cursor-pointer transition">
+                  📱 Pick Device Files (Phone/PC)
+                  <input type="file" multiple class="hidden" onchange="handlePickedDeviceFiles(this.files)" />
+                </label>
+              </div>
+              <span id="files-status-badge" class="text-[11px] text-slate-400">Ready to mount device storage</span>
+            </div>
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+              <div id="device-files-list" class="p-3 overflow-y-auto border-b md:border-b-0 md:border-r border-white/10 space-y-1.5">
+                <div class="text-xs text-slate-400 p-4 text-center">
+                  Tap <b>"Open Real Folder"</b> or <b>"Pick Device Files"</b> above to browse real photos, videos, audio, and documents from your phone or PC right inside MZ5000 OS!
+                </div>
+              </div>
+              <div id="device-file-preview" class="p-4 overflow-y-auto flex flex-col items-center justify-center bg-slate-950/60 text-center">
+                <p class="text-xs text-slate-500">Select any file on the left to preview it inside MZ5000 OS</p>
+              </div>
+            </div>
+          `;
+
+        case 'terminal':
+          return `
+            <div class="bg-slate-900 border-b border-white/10 px-3 py-1.5 flex items-center justify-between text-[11px] gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span class="font-mono text-slate-300 truncate">MZ5000 Pro Shell [CMD / PowerShell / Bash]</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="runQuickTerminalCmd('neofetch')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-cyan-300 font-mono text-[10px]">neofetch</button>
+                <button onclick="runQuickTerminalCmd('help')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-amber-300 font-mono text-[10px]">help</button>
+                <button onclick="connectLocalCmdBridge()" id="bridge-status-btn" class="px-2 py-0.5 rounded bg-white/10 hover:bg-sky-500/30 text-sky-300 font-mono text-[10px] transition">
+                  Bridge: Off
+                </button>
+              </div>
+            </div>
+            <div id="terminal-output" onclick="document.getElementById('terminal-input').focus()"
+              class="flex-1 p-3 font-mono text-xs sm:text-[13px] text-emerald-400 overflow-y-auto space-y-1 selectable cursor-text bg-[#070b12]">
+              <div class="text-slate-200 font-semibold">MZ5000 OS Command & Diagnostic Processor [Version 10.0.22631.42]</div>
+              <div class="text-slate-400">(c) MZ5000 Corporation. Hybrid Vista-11 Kernel.</div>
+              <div class="text-sky-300 pt-1">Type <span class="text-white font-bold">help</span> for commands • Use <span class="text-white font-bold">↑/↓</span> for history & <span class="text-white font-bold">Tab</span> to autocomplete.</div>
+            </div>
+            <form onsubmit="handleTerminalCommand(event)" class="bg-[#070b12] border-t border-white/10 px-3 py-2 flex items-center gap-2 font-mono text-xs sm:text-[13px]">
+              <span id="terminal-prompt" class="text-sky-400 shrink-0">C:\\Users\\MZ5000&gt;</span>
+              <input id="terminal-input" type="text" autocomplete="off" spellcheck="false"
+                onkeydown="handleTerminalKeyDown(event)"
+                class="w-full bg-transparent text-emerald-300 outline-none" placeholder="Type help, neofetch, ping google.com, curl, dir, tasklist..." />
+            </form>
+          `;
+
+        case 'notepad':
+          return `
+            <div class="bg-slate-900 border-b border-white/10 px-3 py-1.5 flex items-center justify-between text-xs">
+              <span class="text-slate-300">Untitled.txt — MZ5000 Aero Notepad</span>
+              <button onclick="downloadNoteFile()" class="px-2.5 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">
+                Save to Device
+              </button>
+            </div>
+            <textarea id="notepad-textarea" class="flex-1 w-full bg-slate-950/90 text-slate-100 p-4 text-sm font-mono outline-none resize-none selectable"
+              placeholder="Start typing notes inside MZ5000 OS..."></textarea>
+          `;
+
+        case 'settings':
+          return `
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-xs sm:text-sm">
+              <div>
+                <h3 class="text-base font-bold text-white mb-1">Custom Wallpaper & Image Section</h3>
+                <p class="text-xs text-slate-400">Upload a custom image from your PC/Android phone or paste any image URL to customize your MZ5000 OS wallpaper and showcase slot.</p>
+              </div>
+
+              <div class="bg-white/5 border border-white/10 rounded-xl p-3.5 space-y-3">
+                <label class="block font-semibold text-sky-300 text-xs uppercase tracking-wider">1. Upload Custom Wallpaper (PC / Phone)</label>
+                <input type="file" accept="image/*" onchange="handleCustomWallpaperUpload(this.files[0])"
+                  class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-500 file:text-slate-950 hover:file:bg-sky-400" />
+              </div>
+
+              <div class="bg-white/5 border border-white/10 rounded-xl p-3.5 space-y-2.5">
+                <label class="block font-semibold text-sky-300 text-xs uppercase tracking-wider">2. Or Paste Custom Image URL</label>
+                <div class="flex gap-2">
+                  <input id="settings-wp-url" type="text" placeholder="https://example.com/my-wallpaper.jpg"
+                    class="flex-1 bg-slate-900 border border-white/20 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+                  <button onclick="applyCustomWallpaper(document.getElementById('settings-wp-url').value)"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">
+                    Apply
+                  </button>
+                </div>
+                <button onclick="applyCustomWallpaper('')" class="text-xs text-sky-400 hover:underline">
+                  Reset to Default Windows 11 Bloom Wallpaper
+                </button>
+              </div>
+
+              <div class="bg-white/5 border border-white/10 rounded-xl p-3.5 space-y-2.5">
+                <label class="block font-semibold text-sky-300 text-xs uppercase tracking-wider">3. Custom Showcase Image Slot</label>
+                <img id="settings-showcase-img" src="${CUSTOM_USER_CONFIG.customShowcaseImageUrl}" alt="Custom Showcase"
+                  class="w-full h-36 object-cover rounded-lg border border-white/15" />
+                <input type="file" accept="image/*" onchange="handleCustomShowcaseUpload(this.files[0])"
+                  class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-500 file:text-white hover:file:bg-indigo-400" />
+              </div>
+            </div>
+          `;
+      }
+      return '';
+    }
+
+    function initAppLogic(appId) {
+      if (appId === 'terminal') {
+        const inp = document.getElementById('terminal-input');
+        if (inp) inp.focus();
+      } else if (appId === 'browser') {
+        initChromeBrowser();
+      }
+    }
+
+    let chromeState = {
+      tabs: [],
+      activeTabId: null,
+      searchMode: 'google-live',
+      bookmarks: [
+        { title: 'Master Zoro Chat', url: 'https://master-zoro-chat-service.onrender.com', icon: '⚡' },
+        { title: 'Google', url: 'https://www.google.com/webhp?igu=1', icon: '🔍' },
+        { title: 'YouTube', url: 'https://www.youtube.com', icon: '▶️' },
+        { title: 'Wikipedia', url: 'https://en.m.wikipedia.org/wiki/Main_Page', icon: '📚' },
+        { title: 'Bing Search', url: 'https://www.bing.com', icon: '🌐' },
+        { title: 'DuckDuckGo', url: 'https://duckduckgo.com', icon: '🦆' },
+        { title: 'Archive.org', url: 'https://archive.org', icon: '🏛️' }
+      ]
+    };
+
+    function initChromeBrowser() {
+      chromeState.tabs = [];
+      chromeState.activeTabId = null;
+      renderChromeBookmarks();
+      chromeNewTab();
+    }
+
+    function renderChromeBookmarks() {
+      const bar = document.getElementById('chrome-bookmarks-bar');
+      if (!bar) return;
+      bar.innerHTML = chromeState.bookmarks.map(bm => `
+        <button onclick="chromeNavigate('${bm.url}')"
+          class="flex items-center gap-1 px-2 py-0.5 rounded-full hover:bg-white/10 whitespace-nowrap transition">
+          <span>${bm.icon}</span>
+          <span>${escapeHtml(bm.title)}</span>
+        </button>
+      `).join('');
+    }
+
+    function chromeBookmarkCurrent() {
+      const tab = getActiveChromeTab();
+      if (!tab || !tab.url || tab.url === 'chrome://newtab') return;
+      if (!chromeState.bookmarks.some(b => b.url === tab.url)) {
+        chromeState.bookmarks.push({
+          title: tab.title.slice(0, 18) || 'Saved Page',
+          url: tab.url,
+          icon: '⭐'
+        });
+        renderChromeBookmarks();
+      }
+    }
+
+    function chromeToggleSearchEngine() {
+      chromeState.searchMode = chromeState.searchMode === 'google-live' ? 'api-reader' : 'google-live';
+      const btn = document.getElementById('chrome-engine-btn');
+      if (btn) {
+        btn.innerHTML = chromeState.searchMode === 'google-live' ? '<span>G-Live</span>' : '<span>Fast-API</span>';
+      }
+      const tab = getActiveChromeTab();
+      if (tab && tab.query) {
+        chromePerformSearch(tab.query);
+      }
+    }
+
+    function getActiveChromeTab() {
+      return chromeState.tabs.find(t => t.id === chromeState.activeTabId);
+    }
+
+    function renderChromeTabs() {
+      const container = document.getElementById('chrome-tabs-container');
+      if (!container) return;
+      container.innerHTML = chromeState.tabs.map(tab => {
+        const isActive = tab.id === chromeState.activeTabId;
+        return `
+          <div onclick="chromeSwitchTab('${tab.id}')"
+            class="flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer max-w-[170px] shrink-0 transition ${
+              isActive
+                ? 'bg-[#292a2d] text-white border-t border-x border-white/10'
+                : 'bg-transparent text-slate-400 hover:bg-white/5 hover:text-slate-200'
+            }">
+            <span class="truncate flex-1">${escapeHtml(tab.title || 'New Tab')}</span>
+            <button type="button" onclick="chromeCloseTab(event, '${tab.id}')" title="Close Tab"
+              class="w-4 h-4 rounded-full hover:bg-white/15 flex items-center justify-center text-[10px] leading-none">
+              ✕
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function chromeCloseTab(e, tabId) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const idx = chromeState.tabs.findIndex(t => t.id === tabId);
+      if (idx === -1) return;
+      chromeState.tabs.splice(idx, 1);
+      if (chromeState.tabs.length === 0) {
+        chromeNewTab();
+        return;
+      }
+      if (chromeState.activeTabId === tabId) {
+        const nextTab = chromeState.tabs[Math.max(0, idx - 1)];
+        chromeSwitchTab(nextTab.id);
+      } else {
+        renderChromeTabs();
+      }
+    }
+
+    function handleChromeOmnibox(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      try {
+        const input = document.getElementById('chrome-omnibox');
+        const val = input ? input.value.trim() : '';
+        if (val) {
+          chromeNavigate(val);
+        }
+      } catch (err) {
+        console.error('Omnibox navigation error:', err);
+      }
+      return false;
+    }
+
+    function chromeNavigate(rawInput, pushHistory = true) {
+      try {
+        const tab = getActiveChromeTab();
+        if (!tab) return;
+
+        const trimmed = String(rawInput || '').trim();
+        if (!trimmed) return;
+
+        let targetUrl = trimmed;
+        let searchQuery = '';
+
+        const ytVideoId = extractYouTubeVideoId(trimmed);
+        if (ytVideoId) {
+          targetUrl = `https://www.youtube.com/embed/${ytVideoId}?autoplay=1`;
+          tab.title = 'YouTube Player';
+          tab.query = '';
+          tab.isYouTubeHub = false;
+        } else if (/^youtube(\.com)?$/i.test(trimmed) || /^https?:\/\/(www\.|m\.)?youtube\.com\/?$/i.test(trimmed)) {
+          targetUrl = 'https://www.youtube.com';
+          tab.title = 'YouTube';
+          tab.query = '';
+          tab.isYouTubeHub = true;
+        } else if (trimmed === 'chrome://newtab') {
+          targetUrl = 'chrome://newtab';
+          tab.title = 'New Tab';
+          tab.query = '';
+          tab.isYouTubeHub = false;
+        } else if (/^https?:\/\//i.test(trimmed)) {
+          targetUrl = trimmed;
+          try {
+            tab.title = new URL(trimmed).hostname;
+          } catch {
+            tab.title = trimmed;
+          }
+          tab.query = '';
+          tab.isYouTubeHub = false;
+        } else if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+([/?#].*)?$/.test(trimmed)) {
+          targetUrl = `https://${trimmed}`;
+          try {
+            tab.title = new URL(targetUrl).hostname;
+          } catch {
+            tab.title = trimmed;
+          }
+          tab.query = '';
+          tab.isYouTubeHub = false;
+        } else {
+          searchQuery = trimmed;
+          targetUrl = `https://www.google.com/search?q=${encodeURIComponent(trimmed)}&igu=1`;
+          tab.title = `${trimmed} - Google Search`;
+          tab.query = trimmed;
+          tab.isYouTubeHub = false;
+        }
+
+        tab.url = targetUrl;
+
+        if (pushHistory) {
+          tab.history = tab.history.slice(0, tab.historyIndex + 1);
+          tab.history.push(targetUrl);
+          tab.historyIndex = tab.history.length - 1;
+        }
+
+        renderChromeTabs();
+        renderActiveChromeViewport();
+      } catch (err) {
+        console.error('Chrome navigate error:', err);
+      }
+    }
+
+    function chromeNewTab(initialUrl = 'chrome://newtab') {
+      const id = 'tab_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const tab = {
+        id,
+        title: 'New Tab',
+        url: initialUrl,
+        query: '',
+        history: [initialUrl],
+        historyIndex: 0
+      };
+      chromeState.tabs.push(tab);
+      chromeSwitchTab(id);
+    }
+
+    function chromeSwitchTab(tabId) {
+      if (!chromeState.tabs.some(t => t.id === tabId)) return;
+      chromeState.activeTabId = tabId;
+      renderChromeTabs();
+      renderActiveChromeViewport();
+    }
+
+    function chromeGoBack() {
+      const tab = getActiveChromeTab();
+      if (!tab || tab.historyIndex <= 0) return;
+      tab.historyIndex--;
+      chromeNavigate(tab.history[tab.historyIndex], false);
+    }
+
+    function chromeGoForward() {
+      const tab = getActiveChromeTab();
+      if (!tab || tab.historyIndex >= tab.history.length - 1) return;
+      tab.historyIndex++;
+      chromeNavigate(tab.history[tab.historyIndex], false);
+    }
+
+    function chromeReload() {
+      const tab = getActiveChromeTab();
+      if (!tab) return;
+      renderActiveChromeViewport();
+    }
+
+    function chromeGoHome() {
+      chromeNavigate('chrome://newtab');
+    }
+
+    function renderActiveChromeViewport() {
+      const vp = document.getElementById('chrome-viewport');
+      const omnibox = document.getElementById('chrome-omnibox');
+      const backBtn = document.getElementById('chrome-back-btn');
+      const fwdBtn = document.getElementById('chrome-fwd-btn');
+      const lockIcon = document.getElementById('chrome-lock-icon');
+      const tab = getActiveChromeTab();
+
+      if (!vp || !tab) return;
+
+      if (omnibox) {
+        omnibox.value = tab.url === 'chrome://newtab' ? '' : (tab.query || tab.url);
+      }
+      if (backBtn) backBtn.disabled = tab.historyIndex <= 0;
+      if (fwdBtn) fwdBtn.disabled = tab.historyIndex >= tab.history.length - 1;
+      if (lockIcon) {
+        lockIcon.textContent = tab.url.startsWith('https://') ? '🔒' : '🌐';
+      }
+
+      if (tab.url === 'chrome://newtab') {
+        vp.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center p-6 bg-[#202124] text-center select-none overflow-y-auto">
+            <div class="text-4xl sm:text-5xl font-bold tracking-tight mb-6">
+              <span class="text-[#4285f4]">G</span><span class="text-[#ea4335]">o</span><span class="text-[#fbbc05]">o</span><span class="text-[#4285f4]">g</span><span class="text-[#34a853]">l</span><span class="text-[#ea4335]">e</span>
+            </div>
+            <form onsubmit="event.preventDefault(); const v = this.querySelector('input').value.trim(); if (v) chromeNavigate(v);"
+              class="w-full max-w-md mb-7">
+              <input type="text" placeholder="Search Google or type a URL (e.g. master-zoro-chat-service.onrender.com)"
+                class="w-full bg-[#303134] hover:bg-[#3c4043] focus:bg-[#303134] text-white placeholder-slate-400 text-xs sm:text-sm rounded-full px-4 py-2.5 border border-white/10 focus:border-sky-400 outline-none shadow-lg transition selectable" />
+            </form>
+            <div class="grid grid-cols-3 gap-3 max-w-sm w-full">
+              ${chromeState.bookmarks.slice(0, 6).map(bm => `
+                <button onclick="chromeNavigate('${bm.url}')"
+                  class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-[#292a2d] hover:bg-[#3c4043] border border-white/5 transition">
+                  <span class="text-xl">${bm.icon}</span>
+                  <span class="text-[11px] text-slate-200 truncate w-full">${escapeHtml(bm.title)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (tab.query && chromeState.searchMode === 'api-reader') {
+        chromePerformSearch(tab.query);
+        return;
+      }
+
+      if (tab.isYouTubeHub) {
+        renderChromeYouTubeHub(vp);
+        return;
+      }
+
+      const safeUrl = escapeHtml(tab.url);
+      const isEmbed = safeUrl.includes('youtube.com/embed/');
+      vp.innerHTML = `
+        <div class="w-full h-full flex flex-col bg-black">
+          <div class="flex items-center justify-between px-3 py-1 bg-[#303134] text-[11px] text-slate-300 border-b border-black/30">
+            <span class="truncate">In-OS Chrome: <b class="text-sky-300">${safeUrl}</b></span>
+            <div class="flex items-center gap-3 shrink-0 ml-2">
+              ${safeUrl.includes('youtube.com') ? `<button onclick="chromeNavigate('youtube')" class="text-red-400 hover:underline">YouTube Hub</button>` : ''}
+              ${tab.query ? `<button onclick="chromeToggleSearchEngine()" class="text-amber-300 hover:underline">Fast Reader</button>` : ''}
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline">Open Outside ↗</a>
+            </div>
+          </div>
+          <iframe src="${safeUrl}" class="flex-1 w-full h-full border-0 ${isEmbed ? 'bg-black' : 'bg-white'}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-presentation"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      `;
+    }
+
+    function extractYouTubeVideoId(input) {
+      const watchMatch = input.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+      if (watchMatch && watchMatch[1]) return watchMatch[1];
+      if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+      return null;
+    }
+
+    function renderChromeYouTubeHub(vp) {
+      vp.innerHTML = `
+        <div class="h-full overflow-y-auto bg-[#0f0f0f] text-white p-4 sm:p-6">
+          <div class="max-w-3xl mx-auto space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold text-sm">▶ YouTube</span>
+                <span class="text-xs text-slate-400">MZ5000 In-OS Player & Search</span>
+              </div>
+              <form onsubmit="event.preventDefault(); const q = this.querySelector('input').value.trim(); if (q) chromeOpenYouTubeQuery(q);"
+                class="flex-1 min-w-[200px] max-w-md flex gap-2">
+                <input type="text" placeholder="Paste YouTube link, video ID, or search topic..."
+                  class="flex-1 bg-[#272727] border border-white/15 focus:border-red-500 rounded-full px-3.5 py-1.5 text-xs text-white placeholder-slate-400 outline-none selectable" />
+                <button type="submit" class="px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-500 text-xs font-semibold transition">
+                  Play / Search
+                </button>
+              </form>
+            </div>
+
+            <div class="bg-[#181818] border border-white/10 rounded-xl p-4 space-y-2">
+              <p class="text-xs text-slate-300">
+                <b>Tip:</b> YouTube blocks its main homepage inside iframes, so MZ5000 Chrome opens this built-in YouTube launcher when you type <code class="text-red-400">youtube</code>. Paste any YouTube URL/ID above to stream directly inside the OS, or search any topic on Google.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="chromeNavigate('https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1')"
+                class="p-3.5 rounded-xl bg-[#1e1e1e] hover:bg-[#2a2a2a] border border-white/10 text-left transition">
+                <div class="text-xs font-bold text-red-400 mb-1">▶ Embed Stream #1</div>
+                <div class="text-sm font-semibold">Lofi Hip Hop Radio — Beats to Study/Relax</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Plays inside MZ5000 Chrome</div>
+              </button>
+              <button onclick="chromeNavigate('https://www.google.com/search?q=youtube+trending&igu=1')"
+                class="p-3.5 rounded-xl bg-[#1e1e1e] hover:bg-[#2a2a2a] border border-white/10 text-left transition">
+                <div class="text-xs font-bold text-sky-400 mb-1">🔍 Google Search</div>
+                <div class="text-sm font-semibold">Browse YouTube Trending & Videos</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Opens live Google results in-OS</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function chromeOpenYouTubeQuery(query) {
+      const id = extractYouTubeVideoId(query);
+      if (id) {
+        chromeNavigate(`https://www.youtube.com/embed/${id}?autoplay=1`);
+      } else {
+        chromeNavigate(`https://www.google.com/search?q=${encodeURIComponent('youtube ' + query)}&igu=1`);
+      }
+    }
+
+    async function chromePerformSearch(query) {
+      const vp = document.getElementById('chrome-viewport');
+      if (!vp) return;
+      vp.innerHTML = `
+        <div class="p-6 flex items-center gap-3 text-sky-300 text-sm bg-[#202124] h-full items-start">
+          <span class="w-4 h-4 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mt-0.5"></span>
+          <span>Fetching live results for "<b>${escapeHtml(query)}</b>"...</span>
+        </div>
+      `;
+
+      try {
+        const res = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=10`);
+        const data = await res.json();
+        const results = (data.query && data.query.search) || [];
+
+        let html = `
+          <div class="h-full overflow-y-auto bg-[#202124] p-4 sm:p-6">
+            <div class="max-w-2xl space-y-4">
+              <div class="flex items-center justify-between text-xs text-slate-400 border-b border-white/10 pb-2">
+                <span>Chrome Fast Reader Results for <b class="text-white">"${escapeHtml(query)}"</b></span>
+                <button onclick="chromeToggleSearchEngine()" class="text-sky-400 hover:underline">Switch to Google Live Frame</button>
+              </div>
+        `;
+
+        if (results.length === 0) {
+          html += `<p class="text-sm text-slate-300">No instant reader articles matched "${escapeHtml(query)}". Click "Switch to Google Live Frame" above for full Google search.</p>`;
+        } else {
+          results.forEach(item => {
+            const articleUrl = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`;
+            html += `
+              <div class="bg-[#303134] hover:bg-[#3c4043] p-3.5 rounded-xl border border-white/5 transition space-y-1">
+                <div class="text-[11px] text-emerald-400 truncate">${articleUrl}</div>
+                <button onclick="chromeNavigate('${articleUrl}')" class="text-left text-base font-medium text-[#8ab4f8] hover:underline">
+                  ${escapeHtml(item.title)}
+                </button>
+                <p class="text-xs text-slate-300 leading-relaxed">${item.snippet}...</p>
+              </div>
+            `;
+          });
+        }
+        html += `</div></div>`;
+        vp.innerHTML = html;
+      } catch {
+        vp.innerHTML = `<div class="p-6 text-sm text-red-400 bg-[#202124] h-full">Network offline or blocked.</div>`;
+      }
+    }
+
+    async function openRealDeviceFolder() {
+      if (window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker();
+          mountedDeviceFiles = [];
+          for await (const entry of dirHandle.values()) {
+            if (entry.kind === 'file') {
+              const file = await entry.getFile();
+              mountedDeviceFiles.push(file);
+            }
+          }
+          document.getElementById('files-status-badge').textContent = `Mounted folder: ${dirHandle.name} (${mountedDeviceFiles.length} files)`;
+          renderMountedFiles();
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.multiple = true;
+      input.webkitdirectory = true;
+      input.onchange = (e) => handlePickedDeviceFiles(e.target.files);
+      input.click();
+    }
+
+    function handlePickedDeviceFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      mountedDeviceFiles = Array.from(fileList);
+      document.getElementById('files-status-badge').textContent = `${mountedDeviceFiles.length} device file(s) loaded`;
+      renderMountedFiles();
+    }
+
+    function renderMountedFiles() {
+      const listEl = document.getElementById('device-files-list');
+      if (!listEl) return;
+      listEl.innerHTML = mountedDeviceFiles.map((file, idx) => {
+        const sizeKB = (file.size / 1024).toFixed(1);
+        const icon = file.type.startsWith('image/') ? '🖼️' :
+                     file.type.startsWith('video/') ? '🎬' :
+                     file.type.startsWith('audio/') ? '🎵' : '📄';
+        return `
+          <button onclick="previewDeviceFile(${idx})"
+            class="w-full flex items-center justify-between p-2 rounded-lg bg-white/5 hover:bg-sky-500/20 border border-white/5 text-left transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base">${icon}</span>
+              <span class="text-xs font-medium text-white truncate">${escapeHtml(file.name)}</span>
+            </div>
+            <span class="text-[10px] text-slate-400 shrink-0 ml-2">${sizeKB} KB</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function previewDeviceFile(index) {
+      const file = mountedDeviceFiles[index];
+      const previewEl = document.getElementById('device-file-preview');
+      if (!file || !previewEl) return;
+
+      const blobUrl = URL.createObjectURL(file);
+      if (file.type.startsWith('image/')) {
+        previewEl.innerHTML = `
+          <img src="${blobUrl}" alt="${escapeHtml(file.name)}" class="max-h-64 rounded-lg border border-white/20 shadow-lg mb-2 object-contain" />
+          <p class="text-xs text-slate-300 font-medium">${escapeHtml(file.name)}</p>
+        `;
+      } else if (file.type.startsWith('video/')) {
+        previewEl.innerHTML = `
+          <video src="${blobUrl}" controls class="max-h-64 w-full rounded-lg border border-white/20 mb-2"></video>
+          <p class="text-xs text-slate-300 font-medium">${escapeHtml(file.name)}</p>
+        `;
+      } else if (file.type.startsWith('audio/')) {
+        previewEl.innerHTML = `
+          <div class="text-4xl mb-3">🎵</div>
+          <audio src="${blobUrl}" controls class="w-full mb-2"></audio>
+          <p class="text-xs text-slate-300 font-medium">${escapeHtml(file.name)}</p>
+        `;
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => {
+          previewEl.innerHTML = `
+            <div class="w-full text-left space-y-2">
+              <p class="text-xs font-bold text-sky-300">${escapeHtml(file.name)}</p>
+              <pre class="bg-slate-900 p-3 rounded-lg text-[11px] font-mono text-slate-200 max-h-60 overflow-auto whitespace-pre-wrap selectable">${escapeHtml(String(reader.result).slice(0, 4000))}</pre>
+            </div>
+          `;
+        };
+        reader.readAsText(file);
+      }
+    }
+
+    let cmdSocket = null;
+    let currentPath = ['C:', 'Users', 'MZ5000'];
+    let cmdHistory = [];
+    let cmdHistoryIndex = -1;
+
+    function getPromptString() {
+      const p = cmdEnv.PROMPT || '$P$G';
+      const pathStr = currentPath.join('\\');
+      const now = new Date();
+      return p
+        .replace(/\$P/gi, pathStr)
+        .replace(/\$G/gi, '>')
+        .replace(/\$L/gi, '<')
+        .replace(/\$T/gi, now.toLocaleTimeString())
+        .replace(/\$D/gi, now.toLocaleDateString())
+        .replace(/\$N/gi, currentPath[0] || 'C:')
+        .replace(/\$\$/gi, '$');
+    }
+
+    function resolveDirNode() {
+      let node = virtualFS['C:'];
+      for (let i = 1; i < currentPath.length; i++) {
+        if (!node || !node.children || !node.children[currentPath[i]]) return null;
+        node = node.children[currentPath[i]];
+      }
+      return node;
+    }
+
+    function appendTerminalLine(text, colorClass = 'text-emerald-400') {
+      const out = document.getElementById('terminal-output');
+      if (!out) return;
+      const div = document.createElement('div');
+      div.className = `${colorClass} whitespace-pre-wrap break-words`;
+      div.textContent = text;
+      out.appendChild(div);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function handleTerminalKeyDown(e) {
+      const inp = document.getElementById('terminal-input');
+      if (!inp) return;
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (cmdHistory.length > 0 && cmdHistoryIndex < cmdHistory.length - 1) {
+          cmdHistoryIndex++;
+          inp.value = cmdHistory[cmdHistory.length - 1 - cmdHistoryIndex];
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cmdHistoryIndex > 0) {
+          cmdHistoryIndex--;
+          inp.value = cmdHistory[cmdHistory.length - 1 - cmdHistoryIndex];
+        } else {
+          cmdHistoryIndex = -1;
+          inp.value = '';
+        }
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const cur = inp.value.trim().toLowerCase();
+        if (!cur) return;
+        const match = AVAILABLE_COMMANDS.find(c => c.startsWith(cur));
+        if (match) inp.value = match + ' ';
+      }
+    }
+
+    function runQuickTerminalCmd(cmdText) {
+      const inp = document.getElementById('terminal-input');
+      if (inp) inp.value = cmdText;
+      executeTerminalCommand(cmdText);
+      if (inp) inp.value = '';
+    }
+
+    function handleTerminalCommand(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const inp = document.getElementById('terminal-input');
+      if (!inp) return false;
+      const raw = inp.value.trim();
+      inp.value = '';
+      if (!raw) return false;
+      cmdHistory.push(raw);
+      cmdHistoryIndex = -1;
+      executeTerminalCommand(raw);
+      return false;
+    }
+
+    function connectLocalCmdBridge() {
+      const btn = document.getElementById('bridge-status-btn');
+      if (cmdSocket && cmdSocket.readyState === WebSocket.OPEN) {
+        cmdSocket.close();
+        cmdSocket = null;
+        if (btn) btn.textContent = 'Bridge: Off';
+        appendTerminalLine('Terminal WebSocket bridge disconnected.', 'text-amber-300');
+        return;
+      }
+      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const bridgeUrl = window.location.host ? `${wsProto}//${window.location.host}/mz-terminal` : 'ws://localhost:8765';
+      try {
+        cmdSocket = new WebSocket(bridgeUrl);
+        cmdSocket.onopen = () => {
+          if (btn) btn.textContent = 'Bridge: Live';
+          appendTerminalLine(`Connected to MZ5000 terminal bridge (${bridgeUrl}).`, 'text-emerald-400');
+        };
+        cmdSocket.onmessage = (ev) => {
+          appendTerminalLine(String(ev.data), 'text-cyan-300');
+        };
+        cmdSocket.onerror = () => {
+          if (btn) btn.textContent = 'Bridge: Off';
+          appendTerminalLine('Server bridge unavailable; using built-in MZ5000 CMD & network engine.', 'text-amber-300');
+        };
+      } catch {
+        appendTerminalLine('Bridge connection failed; running built-in MZ5000 shell.', 'text-amber-300');
+      }
+    }
+
+    async function executeTerminalCommand(raw) {
+      const promptStr = getPromptString();
+      appendTerminalLine(`${promptStr} ${raw}`, 'text-white font-semibold');
+
+      if (cmdSocket && cmdSocket.readyState === WebSocket.OPEN) {
+        cmdSocket.send(raw);
+        return;
+      }
+
+      const parts = raw.trim().split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const args = parts.slice(1);
+      const argStr = raw.trim().slice(parts[0].length).trim();
+      const lower = cmd;
+
+      switch (cmd) {
+        case 'cls':
+        case 'clear': {
+          const out = document.getElementById('terminal-output');
+          if (out) out.innerHTML = '';
+          break;
+        }
+        case 'echo':
+          appendTerminalLine(argStr, 'text-slate-200');
+          break;
+        case 'date':
+          appendTerminalLine(`The current date is: ${new Date().toLocaleDateString()}`, 'text-slate-200');
+          break;
+        case 'time':
+          appendTerminalLine(`The current time is: ${new Date().toLocaleTimeString()}`, 'text-slate-200');
+          break;
+        case 'whoami':
+          appendTerminalLine('mz5000-hybrid-pc\\mz5000', 'text-cyan-300');
+          break;
+        case 'hostname':
+          appendTerminalLine('MZ5000-HYBRID-PC', 'text-cyan-300');
+          break;
+        case 'ver':
+          appendTerminalLine('MZ5000 OS [Version 10.0.22631.42 - Vista Aero & Win11 Hybrid]', 'text-cyan-300');
+          break;
+        case 'uptime': {
+          const sec = Math.floor(performance.now() / 1000);
+          appendTerminalLine(`Session uptime: ${Math.floor(sec / 60)}m ${sec % 60}s`, 'text-slate-200');
+          break;
+        }
+        case 'systeminfo':
+        case 'neofetch':
+        case 'mzfetch':
+          appendTerminalLine(
+`        .---.          Host Name:    MZ5000-HYBRID-PC
+       /     \\         OS Name:      MZ5000 OS (Vista Aero + Win11)
+      | () () |        Platform:     ${navigator.platform || 'Web'}
+       \\  ^  /         CPU Cores:    ${navigator.hardwareConcurrency || 4}
+        |||||          Memory:       ~${navigator.deviceMemory || 8} GB
+        '---'          User Agent:   ${navigator.userAgent.slice(0, 64)}...`, 'text-cyan-300');
+          break;
+        case 'hwinfo':
+          appendTerminalLine(`Cores: ${navigator.hardwareConcurrency || 4} | Approx RAM: ${navigator.deviceMemory || 8} GB | Screen: ${window.screen.width}x${window.screen.height}`, 'text-slate-200');
+          break;
+        case 'battery': {
+          if (navigator.getBattery) {
+            try {
+              const bat = await navigator.getBattery();
+              appendTerminalLine(`Battery Level: ${Math.round(bat.level * 100)}% | Charging: ${bat.charging ? 'Yes' : 'No'}`, 'text-emerald-300');
+            } catch {
+              appendTerminalLine('Battery API unavailable on this browser.', 'text-amber-300');
+            }
+          } else {
+            appendTerminalLine('Battery status: AC Power / Virtual Battery 100%', 'text-emerald-300');
+          }
+          break;
+        }
+        case 'dir':
+        case 'ls': {
+          const dirNode = resolveDirNode();
+          if (!dirNode || !dirNode.children) {
+            appendTerminalLine('Directory not found.', 'text-red-400');
+            break;
+          }
+          const entries = Object.entries(dirNode.children);
+          if (entries.length === 0) {
+            appendTerminalLine(' (Empty directory)', 'text-slate-400');
+          } else {
+            const lines = entries.map(([name, item]) => {
+              const kind = item.type === 'dir' ? '<DIR>         ' : `${String((item.content || '').length).padStart(10, ' ')} B  `;
+              return `${kind} ${name}`;
+            });
+            appendTerminalLine(lines.join('\n'), 'text-slate-200');
+          }
+          break;
+        }
+        case 'cd': {
+          if (!argStr || argStr === '\\' || argStr === '/') {
+            currentPath = ['C:'];
+          } else if (argStr === '..') {
+            if (currentPath.length > 1) currentPath.pop();
+          } else {
+            const dirNode = resolveDirNode();
+            const match = dirNode && dirNode.children && Object.keys(dirNode.children).find(
+              k => k.toLowerCase() === argStr.toLowerCase() && dirNode.children[k].type === 'dir'
+            );
+            if (match) {
+              currentPath.push(match);
+            } else {
+              appendTerminalLine(`The system cannot find the path specified: ${argStr}`, 'text-red-400');
+              break;
+            }
+          }
+          document.getElementById('terminal-prompt').textContent = getPromptString();
+          break;
+        }
+        case 'pwd':
+          appendTerminalLine(currentPath.join('\\'), 'text-slate-200');
+          break;
+        case 'touch': {
+          if (!args[0]) {
+            appendTerminalLine('Usage: touch <filename> [optional text]', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          if (dirNode && dirNode.children) {
+            dirNode.children[args[0]] = {
+              type: 'file',
+              content: args.slice(1).join(' ') || '',
+              attrs: ['A']
+            };
+            appendTerminalLine(`Created file '${args[0]}'.`);
+          }
+          break;
+        }
+        case 'cat':
+        case 'type': {
+          if (!args[0]) {
+            appendTerminalLine(`Usage: ${lower} <filename>`, 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const key = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === args[0].toLowerCase());
+          if (key && dirNode.children[key].type === 'file') {
+            appendTerminalLine(dirNode.children[key].content || '(Empty file)', 'text-slate-200');
+          } else {
+            appendTerminalLine(`The system cannot find the file specified: ${args[0]}`, 'text-red-400');
+          }
+          break;
+        }
+        case 'tree': {
+          const printTree = (node, prefix = '') => {
+            if (!node || !node.children) return;
+            const keys = Object.keys(node.children);
+            keys.forEach((k, idx) => {
+              const last = idx === keys.length - 1;
+              appendTerminalLine(`${prefix}${last ? '└── ' : '├── '}${k}`, 'text-slate-200');
+              if (node.children[k].type === 'dir') {
+                printTree(node.children[k], prefix + (last ? '    ' : '│   '));
+              }
+            });
+          };
+          appendTerminalLine(currentPath.join('\\'), 'text-cyan-300');
+          printTree(resolveDirNode());
+          break;
+        }
+        case 'tasklist': {
+          const ids = Object.keys(openWindows);
+          if (ids.length === 0) {
+            appendTerminalLine('No active app windows. Desktop shell (explorer.exe) running.', 'text-slate-300');
+          } else {
+            appendTerminalLine('Image Name                     PID Session Name\n========================= ======== ================\n' +
+              ids.map((id, i) => `${id.padEnd(25, ' ')} ${String(1040 + i * 12).padEnd(8, ' ')} Console`).join('\n'), 'text-cyan-300');
+          }
+          break;
+        }
+        case 'taskkill': {
+          const target = (args[0] || '').toLowerCase();
+          if (!target) {
+            appendTerminalLine('Usage: taskkill <app_id>', 'text-amber-300');
+            break;
+          }
+          if (openWindows[target]) {
+            closeWindow(target);
+            appendTerminalLine(`Terminated process '${target}'.`, 'text-emerald-400');
+          } else {
+            appendTerminalLine(`Process '${target}' not found.`, 'text-red-400');
+          }
+          break;
+        }
+        case 'open': {
+          const appKey = (args[0] || '').toLowerCase();
+          const map = { chrome: 'browser', browser: 'browser', google: 'browser', files: 'files', terminal: 'terminal', cmd: 'terminal', notes: 'notepad', notepad: 'notepad', settings: 'settings', coolkid: 'coolkid' };
+          if (map[appKey]) {
+            openApp(map[appKey]);
+            appendTerminalLine(`Launched ${appKey}.`, 'text-emerald-400');
+          } else {
+            appendTerminalLine(`Unknown app '${appKey}'. Available: chrome, files, terminal, notes, settings, coolkid`, 'text-amber-300');
+          }
+          break;
+        }
+        case 'calc': {
+          if (!argStr) {
+            appendTerminalLine('Usage: calc <expression>, e.g. calc (25 * 4) + 10', 'text-amber-300');
+            break;
+          }
+          try {
+            const safeExpr = argStr.replace(/[^0-9+\-*/().%\s]/g, '');
+            const result = Function(`"use strict"; return (${safeExpr})`)();
+            appendTerminalLine(`= ${result}`, 'text-cyan-300');
+          } catch {
+            appendTerminalLine('Invalid math expression.', 'text-red-400');
+          }
+          break;
+        }
+        case 'js': {
+          if (!argStr) {
+            appendTerminalLine('Usage: js <javascript_expression>', 'text-amber-300');
+            break;
+          }
+          try {
+            const res = Function(`"use strict"; return (${argStr})`)();
+            appendTerminalLine(String(res), 'text-cyan-300');
+          } catch (err) {
+            appendTerminalLine(`JS Error: ${err.message}`, 'text-red-400');
+          }
+          break;
+        }
+        case 'color': {
+          const c = (args[0] || 'a').toLowerCase();
+          const colors = {
+            '0': 'text-slate-400', '1': 'text-blue-400', '2': 'text-emerald-400',
+            '3': 'text-cyan-400', '4': 'text-red-400', '5': 'text-purple-400',
+            '6': 'text-amber-300', '7': 'text-slate-200', 'a': 'text-green-400',
+            'b': 'text-sky-300', 'c': 'text-rose-400', 'e': 'text-yellow-300', 'f': 'text-white'
+          };
+          const cls = colors[c] || 'text-emerald-400';
+          const out = document.getElementById('terminal-output');
+          if (out) {
+            out.className = `flex-1 p-3 font-mono text-xs sm:text-[13px] ${cls} overflow-y-auto space-y-1 selectable cursor-text bg-[#070b12]`;
+          }
+          appendTerminalLine(`Terminal text color set to '${c}'.`, cls);
+          break;
+        }
+        case 'ping': {
+          const host = (args[0] || 'www.google.com').replace(/^https?:\/\//i, '').split('/')[0];
+          appendTerminalLine(`Pinging ${host} over HTTPS/fetch...`, 'text-slate-300');
+          for (let i = 1; i <= 3; i++) {
+            const t0 = performance.now();
+            try {
+              await fetch(`https://${host}`, { mode: 'no-cors', cache: 'no-store' });
+              const ms = Math.max(1, Math.round(performance.now() - t0));
+              appendTerminalLine(`Reply from ${host}: seq=${i} time=${ms}ms status=reachable`, 'text-emerald-300');
+            } catch {
+              const ms = Math.max(1, Math.round(performance.now() - t0));
+              appendTerminalLine(`Request timed out / blocked for ${host} (seq=${i}, ${ms}ms)`, 'text-amber-300');
+            }
+          }
+          break;
+        }
+        case 'curl': {
+          const target = args[0];
+          if (!target) {
+            appendTerminalLine('Usage: curl <https://url>', 'text-amber-300');
+            break;
+          }
+          const url = /^https?:\/\//i.test(target) ? target : `https://${target}`;
+          try {
+            const r = await fetch(url);
+            const txt = await r.text();
+            appendTerminalLine(`HTTP ${r.status} ${r.statusText}\n${txt.slice(0, 600)}`, 'text-cyan-300');
+          } catch (err) {
+            appendTerminalLine(`curl error (CORS or network): ${err.message}`, 'text-red-400');
+          }
+          break;
+        }
+        case 'nslookup': {
+          const domain = (args[0] || 'example.com').replace(/^https?:\/\//i, '').split('/')[0];
+          try {
+            const r = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`);
+            const j = await r.json();
+            const answers = (j.Answer || []).map(a => `${a.name} -> ${a.data} (TTL ${a.TTL}s)`).join('\n');
+            appendTerminalLine(answers || 'No A records returned.', 'text-cyan-300');
+          } catch {
+            appendTerminalLine(`nslookup failed for ${domain}.`, 'text-red-400');
+          }
+          break;
+        }
+        case 'ipconfig':
+        case 'ifconfig': {
+          appendTerminalLine(`MZ5000 Virtual Adapter:\n  IPv4 Address. . . . . . . . . . : 192.168.1.105\n  Online Status . . . . . . . . . : ${navigator.onLine ? 'Connected' : 'Offline'}`, 'text-slate-200');
+          try {
+            const r = await fetch('https://api.ipify.org?format=json');
+            const j = await r.json();
+            appendTerminalLine(`  Public WAN IP . . . . . . . . . : ${j.ip}`, 'text-emerald-300');
+          } catch {}
+          break;
+        }
+        case 'netstat':
+          appendTerminalLine(`Active Connections:\n  Proto  Local Address          Foreign Address        State\n  TCP    192.168.1.105:443      mz5000.cloud:443       ESTABLISHED\n  TCP    192.168.1.105:8765     127.0.0.1:8765         ${cmdSocket && cmdSocket.readyState === WebSocket.OPEN ? 'ESTABLISHED' : 'LISTENING'}`, 'text-slate-200');
+          break;
+        case 'tracert': {
+          const host = (args[0] || 'google.com').replace(/^https?:\/\//i, '').split('/')[0];
+          appendTerminalLine(`Tracing route to ${host}:\n  1    2 ms    1 ms    1 ms  192.168.1.1 [MZ5000 Gateway]\n  2   14 ms   12 ms   15 ms  10.200.0.1 [ISP Edge]\n  3   28 ms   26 ms   27 ms  ${host}`, 'text-cyan-300');
+          break;
+        }
+        case 'help':
+          appendTerminalLine(
+`=== MZ5000 FULL WINDOWS CMD COMMAND REFERENCE ===
+  dir / ls, cd, mkdir / md, rd / rmdir, touch, type / cat, copy / xcopy / robocopy,
+  move, ren / rename, del / erase / rm, attrib, find / findstr, sort, fc / comp,
+  compact, replace, tree, set, setx, path, prompt, title, vol, where, ver,
+  systeminfo / neofetch, wmic, driverquery, gpresult, assoc, ftype, doskey, clip,
+  mode, pause, timeout, start, shutdown, battery, tasklist / taskkill, open,
+  calc, js, color, ping, curl, nslookup, ipconfig, netstat, tracert, arp,
+  getmac, route, telnet, hack, c00lk1d, bsod, bridge`, 'text-slate-300');
+          break;
+        case 'mkdir':
+        case 'md': {
+          if (!args[0]) {
+            appendTerminalLine('Usage: mkdir <folder_name>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          if (dirNode && dirNode.children) {
+            dirNode.children[args[0]] = { type: 'dir', children: {}, attrs: ['A'] };
+            appendTerminalLine(`Directory '${args[0]}' created.`);
+          }
+          break;
+        }
+        case 'rd':
+        case 'rmdir': {
+          const cleanArgs = args.filter(a => !a.startsWith('/'));
+          const force = args.some(a => a.toLowerCase() === '/s' || a.toLowerCase() === '/q');
+          if (!cleanArgs[0]) {
+            appendTerminalLine('Usage: rmdir [/s] <folder_name>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const key = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === cleanArgs[0].toLowerCase());
+          if (!key || dirNode.children[key].type !== 'dir') {
+            appendTerminalLine('The system cannot find the file specified.', 'text-red-400');
+            break;
+          }
+          const hasChildren = Object.keys(dirNode.children[key].children || {}).length > 0;
+          if (hasChildren && !force) {
+            appendTerminalLine('The directory is not empty. Use /s to remove non-empty directories.', 'text-amber-300');
+            break;
+          }
+          delete dirNode.children[key];
+          appendTerminalLine(`Removed directory '${key}'.`);
+          break;
+        }
+        case 'rm':
+        case 'del':
+        case 'erase': {
+          const targets = args.filter(a => !a.startsWith('/'));
+          if (!targets[0]) {
+            appendTerminalLine('Usage: del <filename>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const key = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === targets[0].toLowerCase());
+          if (key) {
+            delete dirNode.children[key];
+            appendTerminalLine(`Deleted '${key}'.`);
+          } else {
+            appendTerminalLine(`Could Not Find ${targets[0]}`, 'text-red-400');
+          }
+          break;
+        }
+        case 'copy':
+        case 'xcopy':
+        case 'robocopy': {
+          const cleanArgs = args.filter(a => !a.startsWith('/'));
+          if (cleanArgs.length < 2) {
+            appendTerminalLine(`Usage: ${lower} <source> <destination>`, 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const srcKey = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === cleanArgs[0].toLowerCase());
+          if (!srcKey) {
+            appendTerminalLine('The system cannot find the file specified.', 'text-red-400');
+            break;
+          }
+          const srcItem = dirNode.children[srcKey];
+          const dstName = cleanArgs[1];
+          const dstKey = dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === dstName.toLowerCase());
+          if (dstKey && dirNode.children[dstKey].type === 'dir') {
+            dirNode.children[dstKey].children[srcKey] = JSON.parse(JSON.stringify(srcItem));
+            appendTerminalLine(`        1 file(s) copied into ${dstKey}\\.`);
+          } else {
+            dirNode.children[dstName] = JSON.parse(JSON.stringify(srcItem));
+            appendTerminalLine(`        1 file(s) copied.`);
+          }
+          break;
+        }
+        case 'move': {
+          const cleanArgs = args.filter(a => !a.startsWith('/'));
+          if (cleanArgs.length < 2) {
+            appendTerminalLine('Usage: move <source> <target>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const srcKey = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === cleanArgs[0].toLowerCase());
+          if (!srcKey) {
+            appendTerminalLine('The system cannot find the file specified.', 'text-red-400');
+            break;
+          }
+          const item = dirNode.children[srcKey];
+          delete dirNode.children[srcKey];
+          const dstKey = Object.keys(dirNode.children).find(k => k.toLowerCase() === cleanArgs[1].toLowerCase());
+          if (dstKey && dirNode.children[dstKey].type === 'dir') {
+            dirNode.children[dstKey].children[srcKey] = item;
+          } else {
+            dirNode.children[cleanArgs[1]] = item;
+          }
+          appendTerminalLine(`        1 dir(s)/file(s) moved.`);
+          break;
+        }
+        case 'ren':
+        case 'rename': {
+          if (args.length < 2) {
+            appendTerminalLine('Usage: ren <old_name> <new_name>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const oldKey = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === args[0].toLowerCase());
+          if (!oldKey) {
+            appendTerminalLine('The system cannot find the file specified.', 'text-red-400');
+            break;
+          }
+          const item = dirNode.children[oldKey];
+          delete dirNode.children[oldKey];
+          dirNode.children[args[1]] = item;
+          appendTerminalLine(`Renamed '${oldKey}' -> '${args[1]}'.`);
+          break;
+        }
+        case 'attrib': {
+          const dirNode = resolveDirNode();
+          const targetArg = args[args.length - 1];
+          const flags = args.slice(0, -1);
+          if (!targetArg) {
+            appendTerminalLine('Usage: attrib [+r|-r] [+h|-h] [+s|-s] <filename>', 'text-amber-300');
+            break;
+          }
+          const key = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === targetArg.toLowerCase());
+          if (!key) {
+            appendTerminalLine(`File not found - ${targetArg}`, 'text-red-400');
+            break;
+          }
+          const item = dirNode.children[key];
+          item.attrs = item.attrs || ['A'];
+          flags.forEach(fl => {
+            const code = fl.slice(1).toUpperCase();
+            if (fl.startsWith('+') && !item.attrs.includes(code)) item.attrs.push(code);
+            if (fl.startsWith('-')) item.attrs = item.attrs.filter(x => x !== code);
+          });
+          appendTerminalLine(`${item.attrs.join('').padEnd(8, ' ')} ${currentPath.join('\\')}\\${key}`, 'text-slate-200');
+          break;
+        }
+        case 'find':
+        case 'findstr': {
+          if (args.length < 2) {
+            appendTerminalLine(`Usage: ${lower} <search_text> <filename>`, 'text-amber-300');
+            break;
+          }
+          const needle = args[0].replace(/^"|"$/g, '');
+          const fname = args[1];
+          const dirNode = resolveDirNode();
+          const key = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === fname.toLowerCase());
+          if (!key || dirNode.children[key].type !== 'file') {
+            appendTerminalLine(`File not found: ${fname}`, 'text-red-400');
+            break;
+          }
+          const lines = String(dirNode.children[key].content || '').split('\n');
+          const rx = lower === 'findstr' ? new RegExp(needle, 'i') : null;
+          const matches = lines.filter(ln => rx ? rx.test(ln) : ln.toLowerCase().includes(needle.toLowerCase()));
+          appendTerminalLine(`---------- ${key.toUpperCase()}\n${matches.length ? matches.join('\n') : '(No matching lines)'}`, 'text-slate-200');
+          break;
+        }
+        case 'sort': {
+          if (!args[0]) {
+            appendTerminalLine('Usage: sort <filename>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const key = dirNode && dirNode.children && Object.keys(dirNode.children).find(k => k.toLowerCase() === args[0].toLowerCase());
+          if (!key || dirNode.children[key].type !== 'file') {
+            appendTerminalLine(`File not found: ${args[0]}`, 'text-red-400');
+            break;
+          }
+          const sorted = String(dirNode.children[key].content || '').split('\n').sort((a, b) => a.localeCompare(b));
+          appendTerminalLine(sorted.join('\n'), 'text-slate-200');
+          break;
+        }
+        case 'fc':
+        case 'comp': {
+          if (args.length < 2) {
+            appendTerminalLine(`Usage: ${lower} <file1> <file2>`, 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const k1 = Object.keys(dirNode.children || {}).find(k => k.toLowerCase() === args[0].toLowerCase());
+          const k2 = Object.keys(dirNode.children || {}).find(k => k.toLowerCase() === args[1].toLowerCase());
+          if (!k1 || !k2) {
+            appendTerminalLine('One or both files not found.', 'text-red-400');
+            break;
+          }
+          const c1 = dirNode.children[k1].content || '';
+          const c2 = dirNode.children[k2].content || '';
+          if (c1 === c2) {
+            appendTerminalLine(`Comparing files ${k1} and ${k2}\nFC: no differences encountered`, 'text-emerald-300');
+          } else {
+            appendTerminalLine(`Comparing files ${k1} and ${k2}\n***** ${k1}\n${c1}\n*****\n***** ${k2}\n${c2}\n*****`, 'text-amber-300');
+          }
+          break;
+        }
+        case 'compact':
+          appendTerminalLine(`\n Listing ${currentPath.join('\\')}\n\n  0 : MZ5000_System_Drive`, 'text-slate-200');
+          break;
+        case 'replace':
+          appendTerminalLine('Replace utility ready. Use copy/move/touch to update files in current directory.', 'text-slate-300');
+          break;
+        case 'set': {
+          if (!argStr) {
+            appendTerminalLine(Object.entries(cmdEnv).map(([k, v]) => `${k}=${v}`).join('\n'), 'text-slate-200');
+          } else if (argStr.includes('=')) {
+            const eqIdx = argStr.indexOf('=');
+            const k = argStr.slice(0, eqIdx).trim();
+            const v = argStr.slice(eqIdx + 1);
+            cmdEnv[k] = v;
+            if (k.toUpperCase() === 'PROMPT') document.getElementById('terminal-prompt').textContent = getPromptString();
+            appendTerminalLine(`Set ${k}=${v}`);
+          } else {
+            const found = Object.entries(cmdEnv).find(([k]) => k.toLowerCase() === argStr.toLowerCase());
+            appendTerminalLine(found ? `${found[0]}=${found[1]}` : `Environment variable ${argStr} not defined`, found ? 'text-slate-200' : 'text-red-400');
+          }
+          break;
+        }
+        case 'setx': {
+          if (args.length < 2) {
+            appendTerminalLine('Usage: setx <VARIABLE> <VALUE>', 'text-amber-300');
+            break;
+          }
+          cmdEnv[args[0]] = args.slice(1).join(' ');
+          appendTerminalLine(`SUCCESS: Specified value was saved to MZ5000 environment.`, 'text-emerald-400');
+          break;
+        }
+        case 'path': {
+          if (!argStr) appendTerminalLine(`PATH=${cmdEnv.PATH}`, 'text-slate-200');
+          else { cmdEnv.PATH = argStr; appendTerminalLine(`PATH updated to ${argStr}`); }
+          break;
+        }
+        case 'prompt': {
+          cmdEnv.PROMPT = argStr || '$P$G';
+          document.getElementById('terminal-prompt').textContent = getPromptString();
+          appendTerminalLine(`Prompt updated (${cmdEnv.PROMPT}).`);
+          break;
+        }
+        case 'title': {
+          const titleEl = document.querySelector('#win-terminal .aero-titlebar span');
+          if (titleEl) titleEl.textContent = argStr || 'MZ Terminal';
+          appendTerminalLine(`Console title set to: ${argStr || 'MZ Terminal'}`);
+          break;
+        }
+        case 'vol':
+          appendTerminalLine(` Volume in drive C is MZ5000_OS\n Volume Serial Number is MZ50-2026`, 'text-slate-200');
+          break;
+        case 'where': {
+          if (!args[0]) {
+            appendTerminalLine('Usage: where <filename_or_pattern>', 'text-amber-300');
+            break;
+          }
+          const matches = [];
+          const scan = (node, pathArr) => {
+            if (!node || !node.children) return;
+            for (const [name, item] of Object.entries(node.children)) {
+              const full = [...pathArr, name].join('\\');
+              if (name.toLowerCase().includes(args[0].toLowerCase())) matches.push(full);
+              if (item.type === 'dir') scan(item, [...pathArr, name]);
+            }
+          };
+          scan(virtualFS['C:'], ['C:']);
+          appendTerminalLine(matches.length ? matches.join('\n') : 'INFO: Could not find files for the given pattern(s).', matches.length ? 'text-cyan-300' : 'text-amber-300');
+          break;
+        }
+        case 'wmic': {
+          const sub = (args[0] || 'os').toLowerCase();
+          if (sub === 'cpu') appendTerminalLine(`Name=${navigator.platform} MZ-Processor | NumberOfLogicalProcessors=${navigator.hardwareConcurrency || 4} | Status=OK`, 'text-cyan-300');
+          else if (sub === 'mem' || sub === 'memorychip') appendTerminalLine(`Capacity=${(navigator.deviceMemory || 8) * 1073741824} bytes | Manufacturer=MZ5000_Virtual_DDR5`, 'text-cyan-300');
+          else if (sub === 'diskdrive') appendTerminalLine(`Model=MZ5000 NVMe Virtual Storage | MediaType=Fixed hard disk media | Status=OK`, 'text-cyan-300');
+          else appendTerminalLine(`Caption=MZ5000 OS Hybrid | Version=10.0.22631 | SystemDirectory=C:\\Windows\\System32`, 'text-cyan-300');
+          break;
+        }
+        case 'driverquery':
+          appendTerminalLine(`aero_dwm.sys   Vista Aero Glass Compositor\nwin11_tb.sys   Win11 Taskbar Shell Driver\nmz_fsdrv.sys   MZ5000 Device Storage Bridge\nmz_net.sys     MZ5000 WebSocket & HTTP Net Kernel`, 'text-slate-200');
+          break;
+        case 'gpresult':
+          appendTerminalLine(`MZ5000 Group Policy Results\n  - Vista Aero Glass Blur: Enabled\n  - Windows 11 Centered Taskbar: Enabled\n  - Built-in Google Chrome Sandbox: Active`, 'text-slate-200');
+          break;
+        case 'assoc': {
+          if (!argStr) appendTerminalLine(Object.entries(fileAssociations).map(([k, v]) => `${k}=${v}`).join('\n'), 'text-slate-200');
+          else if (argStr.includes('=')) {
+            const [ext, ftype] = argStr.split('=');
+            fileAssociations[ext.startsWith('.') ? ext : '.' + ext] = ftype;
+            appendTerminalLine(`Association updated: ${ext}=${ftype}`);
+          } else {
+            const ext = argStr.startsWith('.') ? argStr : '.' + argStr;
+            appendTerminalLine(fileAssociations[ext] ? `${ext}=${fileAssociations[ext]}` : `File association not found for extension ${ext}`);
+          }
+          break;
+        }
+        case 'ftype': {
+          if (!argStr) appendTerminalLine(Object.entries(fileTypes).map(([k, v]) => `${k}=${v}`).join('\n'), 'text-slate-200');
+          else if (argStr.includes('=')) {
+            const idx = argStr.indexOf('=');
+            const ft = argStr.slice(0, idx).trim();
+            fileTypes[ft] = argStr.slice(idx + 1).trim();
+            appendTerminalLine(`${ft}=${fileTypes[ft]}`);
+          } else {
+            appendTerminalLine(fileTypes[argStr] ? `${argStr}=${fileTypes[argStr]}` : `File type '${argStr}' not found.`);
+          }
+          break;
+        }
+        case 'doskey': {
+          if (!argStr) {
+            const keys = Object.keys(doskeyMacros);
+            appendTerminalLine(keys.length ? keys.map(k => `${k}=${doskeyMacros[k]}`).join('\n') : 'No doskey macros defined.', 'text-slate-200');
+          } else if (argStr.includes('=')) {
+            const idx = argStr.indexOf('=');
+            doskeyMacros[argStr.slice(0, idx).trim()] = argStr.slice(idx + 1).trim();
+            appendTerminalLine(`Macro '${argStr.slice(0, idx).trim()}' registered.`);
+          }
+          break;
+        }
+        case 'clip': {
+          if (!args[0]) {
+            appendTerminalLine('Usage: clip <filename>', 'text-amber-300');
+            break;
+          }
+          const dirNode = resolveDirNode();
+          const key = Object.keys(dirNode.children || {}).find(k => k.toLowerCase() === args[0].toLowerCase());
+          if (!key || dirNode.children[key].type !== 'file') {
+            appendTerminalLine(`File not found: ${args[0]}`, 'text-red-400');
+            break;
+          }
+          const ta = document.createElement('textarea');
+          ta.value = dirNode.children[key].content || '';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          appendTerminalLine(`Copied '${key}' contents to clipboard.`);
+          break;
+        }
+        case 'mode':
+          appendTerminalLine(`Status for device CON:\n    Lines: 30 | Columns: 120 | Code page: 437`, 'text-slate-200');
+          break;
+        case 'pause':
+          appendTerminalLine('Press any key to continue . . . (Resumed automatically in web console)', 'text-slate-300');
+          break;
+        case 'timeout': {
+          const secs = Math.min(10, Math.max(1, parseInt(args[0] || '2', 10) || 2));
+          appendTerminalLine(`Waiting for ${secs} second(s)...`, 'text-cyan-300');
+          await new Promise(r => setTimeout(r, secs * 1000));
+          appendTerminalLine('Timeout finished.', 'text-emerald-400');
+          break;
+        }
+        case 'start': {
+          if (!args[0]) {
+            openApp('terminal');
+            appendTerminalLine('Opened new MZ5000 window.');
+          } else if (/^https?:\/\//i.test(args[0]) || args[0].includes('.')) {
+            openApp('browser');
+            setTimeout(() => chromeNavigate(args[0]), 120);
+            appendTerminalLine(`Opening ${args[0]} in Google Chrome...`);
+          } else {
+            runQuickTerminalCmd(`open ${args[0]}`);
+          }
+          break;
+        }
+        case 'shutdown': {
+          const sw = (args[0] || '/s').toLowerCase();
+          if (sw === '/r') { appendTerminalLine('Restarting MZ5000 OS...', 'text-amber-300'); rebootSystem(); }
+          else if (sw === '/h') { appendTerminalLine('Putting MZ5000 OS to sleep...', 'text-sky-300'); sleepSystem(); }
+          else { appendTerminalLine('Shutting down MZ5000 OS...', 'text-red-400'); shutdownSystem(); }
+          break;
+        }
+        case 'arp':
+          appendTerminalLine(`Interface: 192.168.1.105\n  192.168.1.1   00-1a-2b-3c-4d-5e   dynamic`, 'text-slate-200');
+          break;
+        case 'getmac':
+          appendTerminalLine(`00-50-56-C0-00-08   \\Device\\Tcpip_{MZ5000-HYBRID-ADAPTER}`, 'text-slate-200');
+          break;
+        case 'route':
+          appendTerminalLine(`0.0.0.0   192.168.1.1   192.168.1.105   25`, 'text-slate-200');
+          break;
+        case 'telnet': {
+          if (!args[0]) appendTerminalLine('Usage: telnet <host> [port]', 'text-amber-300');
+          else appendTerminalLine(`Trying ${args[0]}:${args[1] || 23}... Connected to ${args[0]}.`, 'text-emerald-300');
+          break;
+        }
+        case 'matrix':
+        case 'hack':
+        case 'c00lk1d':
+          appendTerminalLine('Executing c00lk1d payload...', 'text-red-500 font-bold');
+          triggerC00lk1dVirus();
+          break;
+        case 'bsod':
+          triggerWindows10BSOD();
+          break;
+        case 'bridge':
+          connectLocalCmdBridge();
+          break;
+        default: {
+          if (doskeyMacros[cmd]) {
+            runQuickTerminalCmd(`${doskeyMacros[cmd]} ${argStr}`.trim());
+            break;
+          }
+          appendTerminalLine(`'${cmd}' is not recognized as an internal or external command. Type 'help' for all commands.`, 'text-red-400');
+        }
+      }
+    }
+
+    function downloadNoteFile() {
+      const ta = document.getElementById('notepad-textarea');
+      const text = ta ? ta.value : '';
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MZ5000_Note.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleCustomWallpaperUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => applyCustomWallpaper(String(reader.result));
+      reader.readAsDataURL(file);
+    }
+
+    function handleCustomShowcaseUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result);
+        updateShowcaseImage(dataUrl);
+        const imgEl = document.getElementById('settings-showcase-img');
+        if (imgEl) imgEl.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let virusMatrixInterval = null;
+    let virusPopupInterval = null;
+    let virusBsodTimeout = null;
+    let virusActive = false;
+
+    const C00LK1D_MESSAGES = [
+      'HAHA',
+      'GIVE UP ALREADY',
+      'YOU HAVE BEEN HACKED',
+      'C00LK1D OWNS YOUR FILES NOW'
+    ];
+
+    function triggerC00lk1dVirus() {
+      if (virusActive) return;
+      virusActive = true;
+      toggleStartMenu(false);
+
+      const overlay = document.getElementById('c00lk1d-overlay');
+      const popupsLayer = document.getElementById('c00lk1d-popups-layer');
+      const canvas = document.getElementById('red-matrix-canvas');
+      const ctx = canvas.getContext('2d');
+
+      overlay.classList.remove('hidden');
+      popupsLayer.innerHTML = '';
+
+      const resizeMatrix = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      };
+      resizeMatrix();
+      window.addEventListener('resize', resizeMatrix);
+
+      const fontSize = 16;
+      const columns = Math.floor(canvas.width / fontSize);
+      const drops = Array(columns).fill(1);
+      const chars = 'C00LK1D01HACKEDHAHA$#@!*&%<>?';
+
+      virusMatrixInterval = setInterval(() => {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.font = `bold ${fontSize}px "JetBrains Mono", monospace`;
+
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars[Math.floor(Math.random() * chars.length)];
+          const x = i * fontSize;
+          const y = drops[i] * fontSize;
+
+          ctx.fillStyle = i % 5 === 0 ? '#ff9999' : '#ff1e1e';
+          ctx.shadowColor = '#ff0000';
+          ctx.shadowBlur = 8;
+          ctx.fillText(text, x, y);
+          ctx.shadowBlur = 0;
+
+          if (y > canvas.height && Math.random() > 0.972) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }, 42);
+
+      const spawnPopup = (fixedPhrase = null) => {
+        if (!virusActive) return;
+        const phrase = fixedPhrase || C00LK1D_MESSAGES[Math.floor(Math.random() * C00LK1D_MESSAGES.length)];
+        const popup = document.createElement('div');
+        popup.className = 'c00lk1d-popup p-3 sm:p-4 max-w-[260px] sm:max-w-xs';
+
+        const maxLeft = Math.max(10, window.innerWidth - 270);
+        const maxTop = Math.max(10, window.innerHeight - 160);
+        popup.style.left = `${Math.floor(Math.random() * maxLeft)}px`;
+        popup.style.top = `${Math.floor(Math.random() * maxTop)}px`;
+
+        popup.innerHTML = `
+          <div class="flex items-center justify-between border-b border-red-500/60 pb-1 mb-2 text-[10px] font-bold tracking-widest text-red-300">
+            <span>⚠ c00lk1d_hub.exe</span>
+            <span>[LOCKED]</span>
+          </div>
+          <div class="text-sm sm:text-base font-extrabold tracking-wide text-center text-[#ff2e2e] drop-shadow-[0_0_8px_rgba(255,0,0,0.9)]">
+            ${escapeHtml(phrase)}
+          </div>
+        `;
+
+        popupsLayer.appendChild(popup);
+        SoundFX.playErrorGlitch();
+
+        if (popupsLayer.children.length > 14) {
+          popupsLayer.removeChild(popupsLayer.firstChild);
+        }
+      };
+
+      C00LK1D_MESSAGES.forEach((msg, idx) => {
+        setTimeout(() => spawnPopup(msg), idx * 260);
+      });
+
+      virusPopupInterval = setInterval(() => spawnPopup(), 850);
+
+      virusBsodTimeout = setTimeout(() => {
+        stopC00lk1dVirus();
+        window.removeEventListener('resize', resizeMatrix);
+        triggerWindows10BSOD();
+      }, 20000);
+    }
+
+    function stopC00lk1dVirus() {
+      virusActive = false;
+      clearInterval(virusMatrixInterval);
+      clearInterval(virusPopupInterval);
+      clearTimeout(virusBsodTimeout);
+      const overlay = document.getElementById('c00lk1d-overlay');
+      const popupsLayer = document.getElementById('c00lk1d-popups-layer');
+      if (overlay) overlay.classList.add('hidden');
+      if (popupsLayer) popupsLayer.innerHTML = '';
+    }
+
+    let bsodInterval = null;
+
+    function triggerWindows10BSOD() {
+      const bsod = document.getElementById('bsod-screen');
+      const pctEl = document.getElementById('bsod-percent');
+      bsod.classList.remove('hidden');
+      bsod.classList.add('flex');
+
+      let pct = 0;
+      pctEl.textContent = '0% complete';
+
+      clearInterval(bsodInterval);
+      bsodInterval = setInterval(() => {
+        pct += Math.floor(Math.random() * 14) + 6;
+        if (pct >= 100) {
+          pct = 100;
+          clearInterval(bsodInterval);
+        }
+        pctEl.textContent = `${pct}% complete`;
+      }, 550);
+
+      setTimeout(() => {
+        bsod.addEventListener('click', recoverFromBSOD, { once: true });
+        window.addEventListener('keydown', recoverFromBSOD, { once: true });
+      }, 600);
+    }
+
+    function recoverFromBSOD(e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      clearInterval(bsodInterval);
+      const bsod = document.getElementById('bsod-screen');
+      bsod.classList.add('hidden');
+      bsod.classList.remove('flex');
+      window.removeEventListener('keydown', recoverFromBSOD);
+      runBootSequence();
+    }
+
+    window.addEventListener('DOMContentLoaded', initOS);
+  </script>
+</body>
+</html>
